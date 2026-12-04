@@ -1,5 +1,5 @@
 // Checks Bubble Fleet's rules. Usage: node tools/test-sort.js
-import { FLEETS, PHOTOS, BubbleSort, SortRun, breaks } from '../src/sort.js';
+import { FLEETS, PHOTOS, BubbleSort, SortRun, FreeSort, inversions, breaks } from '../src/sort.js';
 
 let failures = 0;
 const check = (name, ok, extra = '') => {
@@ -147,6 +147,41 @@ for (const [key, photo] of Object.entries(PHOTOS)) {
     kinds.push(...(s.outOfOrder() ? run.shove(j) : run.board(j + 1)).map((e) => e[0]));
   }
   check('[photo] the class ends up in order', kinds.includes('done') && s.a.join() === '100,110,120,130,140,150,160');
+}
+
+// Class Photo free play: any swap is allowed; the hint is bubble sort's next swap.
+{
+  const f = new FreeSort(PHOTOS.demo.kids), b = new BubbleSort(PHOTOS.demo.kids), bubbleSwaps = [];
+  while (!b.done) { if (b.outOfOrder()) bubbleSwaps.push(b.j); b.step(b.right()); }
+  const followed = [];
+  while (f.hint() !== null) { followed.push(f.hint()); f.swap(f.hint()); }
+  check('[free] following the spotlight is exactly bubble sort', followed.join() === bubbleSwaps.join(), followed.join());
+  check('[free] ...and sorts the class in the fewest swaps', f.sorted && f.swaps === inversions(PHOTOS.demo.kids) && f.swaps === f.minSwaps, `${f.swaps} swaps`);
+  check('[free] all gold stars once sorted', f.starsFrom === 0 && f.hint() === null);
+}
+{
+  // Random swaps: nothing is refused, the hint always points at a real out-of-order pair, and
+  // following it from any muddle still finishes.
+  let ok = true, seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let game = 0; game < 200; ++game) {
+    const f = new FreeSort(PHOTOS.full.kids);
+    for (let i = 0; i < 25; ++i) {
+      f.swap(Math.floor(rand() * (f.n - 1)));
+      const h = f.hint();
+      if (h !== null && !(f.a[h] > f.a[h + 1] && h + 1 < f.starsFrom)) ok = false;
+      if (h === null && !f.sorted) ok = false;
+    }
+    let steps = 0;
+    while (f.hint() !== null && steps++ < 100) f.swap(f.hint());
+    if (!f.sorted) ok = false;
+  }
+  check('[free] random swaps never break the hint, and it always finishes', ok);
+  const f = new FreeSort([1, 2, 3, 5, 4]);
+  check('[free] stars cover the sorted run on the right only', f.starsFrom === 5 && (f.swap(3), f.starsFrom === 0));
+  const g = new FreeSort([2, 1, 3]);
+  const r = g.swap(1);
+  check('[free] swapping an in-order pair is allowed, just reported', !r.fixed && !r.hinted && g.a.join() === '2,3,1' && g.hint() === 1);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll passed');

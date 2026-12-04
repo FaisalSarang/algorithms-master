@@ -112,28 +112,31 @@ The two hand-made maps the game used to have (`DEMO` and `GRAND_TOUR` in `src/gr
 
 ## Class Photo
 
-Seven ducklings stand in a row in front of a height chart, each with its height on a sign. In front of each one is a numbered spot. The photographer wants the class from shortest on the left to tallest on the right, as seen from the camera. You play bubble sort by hand:
+Seven ducklings stand in a row in front of a height chart, each with its height on a sign. The photographer wants them from shortest on the left to tallest on the right, as seen from the camera.
 
-- **The spotlights** show the pair being compared. You start on the first spot, in front of the left one of the pair (that spot glows green).
-- **Keep:** if the left duckling is shorter, walk on to the next spot.
-- **Swap:** if the left duckling is taller, run (or glide) into it. It tumbles over its neighbour, who scoots the other way, and they've swapped. Then walk on: you're comparing the taller duckling again, which is the "bubble" rising.
-- **Mistakes:**
-  - walking on past an out-of-order pair puts you back on your spot
-  - shoving an in-order pair, or a duckling outside the spotlight, just makes it wobble and glare at you
-  - either way, the message explains what bubble sort does instead
-- **End of a pass:** the tallest duckling still out of place has reached the right end and gets a gold star. Nothing moves you: walk back to the first spot yourself (it glows green). Until you get there no spot counts, so you can wander on the way. The next pass needs one comparison fewer.
-- **The photo** is taken when a pass has no swaps (bubble sort's early exit), or whenever you call it yourself (B, Select, or the pink button):
-  - you hop out of the picture, and the view switches to the photographer's camera
-  - after "3… 2… 1… Say QUACK!" comes the flash
-  - ducklings in order beam; any duckling shorter than the one on its left goes red in the face, with a red ✗ over it, and throws a tantrum: stomping, shaking, flapping, squawking and steaming
-  - the shot appears as a polaroid on the finish card
-  - a perfect photo gets confetti and a cheering photographer; otherwise the photographer slumps
+**Free play.** Between each pair of neighbours there's a ⇄ pad. Stand on one and quack (Q, X on a controller), and those two ducklings swap: the left one hops over the right one. Swap any pair you like, in any order. Nothing is refused, nothing is undone, and the game never moves you.
+
+**The only hint is the spotlight.** It shows the pair bubble sort would swap next. It's worked out from the line as it stands, so it stays right whatever you've done (`FreeSort` in `src/sort.js`):
+- it scans left to right from where bubble sort has got to, passing pairs already in order, and stops at the first pair where the left duckling is taller
+- a pass ends at the gold stars: the run of ducklings at the right end already in their final places
+- a new pass starts from the left
+- if you mess up part that was done, those stars go out and bubble sort carries on
+- H hides the spotlight, for a harder game
+
+Following the spotlight is exactly bubble sort, and sorts the class in the fewest possible swaps: each swap of an out-of-order pair fixes exactly one pair that's the wrong way round.
+
+**The photo** is taken as soon as the class is in order, or whenever you call it (B, Select, or the pink button):
+- you hop out of the picture and the view switches to the photographer's camera
+- after "3… 2… 1… Say QUACK!" comes the flash
+- in-order ducklings beam; any duckling shorter than the one on its left goes red in the face with a ✗ over it, and throws a (silent) tantrum
+- a ruined photo gets a soft "aww"
+- the shot appears as a polaroid on the finish card
 
 Levels:
-- **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. That's 2 passes with swaps and a clean third pass: 15 comparisons, 5 swaps.
-- **Whole Class** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. That's 5 passes, 20 comparisons, 13 swaps.
+- **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. Sorting it takes 5 swaps.
+- **Whole Class** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. Sorting it takes 13 swaps.
 
-Score: 250 per comparison, plus the time bonus (9000 − 15 per second) for a perfect photo, minus 400 per wrong move.
+Score: a perfect photo is worth 2000 plus the time bonus (9000 − 15 per second), minus 250 for each swap beyond the fewest possible. A ruined photo scores 100 for each duckling already in its final place.
 
 ## Getting ready for multiplayer
 
@@ -177,4 +180,4 @@ npm test
 
 `tools/test-graph.js` draws 300 random maps of each size and checks every rule above on each (including that Prim's answer is the true minimum, by brute force), checks the fixed test maps, that every rule classifies bridges correctly, plays a full run with mistakes through the rules, and checks that molten rocks land on the deck, follow the clock and only hit as they land.
 
-`tools/test-sort.js` checks bubble sort itself (swaps equal inversions, the early exit), where a line breaks, and plays Class Photo and Bubble Fleet runs with every kind of mistake through the rules.
+`tools/test-sort.js` checks bubble sort itself (swaps equal inversions, the early exit), where a line breaks, that following Class Photo's spotlight is exactly bubble sort in the fewest swaps, that random swaps never break the hint, and plays Bubble Fleet runs through the rules.

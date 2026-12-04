@@ -1,15 +1,16 @@
-// Class Photo: the game loop. Ties the courtyard, the player and the bubble sort rules together.
-// Seven ducklings must line up shortest to tallest for the class photo. You walk along the
-// spots in front of them comparing neighbours: walking on to the next spot keeps a pair,
-// running (or gliding) into the taller duckling shoves it past its neighbour (a swap).
+// Class Photo: the game loop. Ties the courtyard, the player and bubble sort together.
+// Seven ducklings must line up shortest to tallest for the class photo. Stand on the pad
+// between two neighbours and quack, and they swap. Swap whatever you like: nothing is ever
+// refused or undone. The only help is the spotlight, on the pair bubble sort would swap next.
+// Once the class is in order the photo is taken; or call it early, and see who's furious.
 import * as THREE from 'three';
-import { PHOTOS, SortRun, breaks } from './sort.js';
+import { PHOTOS, FreeSort, breaks } from './sort.js';
 import { PhotoWorld, SPOT_Z, CAMERA_AT, GAP } from './photo.js';
 import { Bean, FollowCamera } from './player.js';
 import { Controls } from './input.js';
 import { toast, showLeaderboard } from './ui.js';
 import { sfx, unlock } from './sound.js';
-import { sortScore, leaderboard } from './scores.js';
+import { photoScore, leaderboard } from './scores.js';
 
 // ?level=full plays the whole class; the demo is the default.
 const levelKey = new URLSearchParams(location.search).get('level') === 'full' ? 'full' : 'demo';
@@ -51,96 +52,55 @@ const follow = new FollowCamera(camera);
 
 // ---- Game state ----
 let run, elapsed, playing = false, hints = true;
-let pendingReturn = null;  // { t }: walking on past an out-of-order pair puts you back
 let shoot = null;          // the photo: { t, reason, broken, shot, perfect }
-let shoveCool = 0;
-const RETURN_DELAY = 0.5;
+let sortedWait = null;     // { t }: the class just got in order; the photo follows
 
 function reset() {
-  run = new SortRun({ ships: photo.kids });
+  run = new FreeSort(photo.kids);
   elapsed = 0;
-  pendingReturn = shoot = null;
+  shoot = sortedWait = null;
   world.reset();
+  world.setStars(run.starsFrom);
   camera.fov = 55; camera.updateProjectionMatrix();
-  toSpot(run.lead);
+  toPad(0);
 }
 
-// Puts you on a spot, facing the class, with the camera behind you.
-function toSpot(slot) {
-  bean.respawnAt(world.spotX(slot), SPOT_Z, Math.PI, 0);
+// Puts you on a pad, facing the class, with the camera behind you.
+function toPad(k) {
+  bean.respawnAt(world.padX(k), SPOT_Z, Math.PI, 0);
   follow.yaw = 0; follow.pitch = 0.42; follow.dist = 13;
-  run.placed(slot);
 }
 
-const busy = () => !!pendingReturn;
-const heights = (s) => `<b>${s.a[s.j]} cm</b> and <b>${s.a[s.j + 1]} cm</b>`;
+const cm = (v) => `<b>${v} cm</b>`;
 
-// Bubble sort's own events: a duckling locking in, a new pass, the end.
-function sortEvents(events) {
-  const s = run.sort;
-  for (const [kind, a] of events) {
-    if (kind === 'locked') {
-      setTimeout(() => { world.lock(a); sfx.joined(); }, 700);
-    } else if (kind === 'pass') {
-      toast(`<b>Pass ${a} done!</b> The ${s.a[s.end + 1]} cm duckling bubbled all the way to the right end and gets a gold star: it's in its place. `
-        + `Walk back to the first spot (it's glowing green) for pass ${a + 1}, which needs one comparison fewer.`, 'good');
-    } else if (kind === 'done') {
-      startPhoto(a ? 'clean' : 'sorted');
-    }
-  }
-}
-
-// You reached a spot: walking on from the compared spot to the next one is a "keep".
-function onBoard(slot) {
-  const ev = run.board(slot);
-  if (!ev.length) return;
-  if (ev[0][0] === 'wrong') {
-    sfx.crack();
-    const t = run.sort, [x, y] = [t.a[t.j], t.a[t.j + 1]];
-    toast(slot === t.j + 1
-      ? `<b>Wait!</b> The ${x} cm duckling is taller than the ${y} cm one on its right, so they're out of order. Bubble sort swaps them: run into the ${x} cm duckling to shove it along.`
-      : `<b>Wait!</b> Don't skip ahead: bubble sort compares neighbours in order. The ${x} cm and ${y} cm ducklings are next.`, 'bad');
-    world.wobble(t.j);
-    pendingReturn = { t: RETURN_DELAY };
-    return;
-  }
-  const [, x, y] = ev[0];
-  sfx.good();
-  toast(`<b>${x} cm, then ${y} cm</b>: shorter on the left, so bubble sort keeps them. Now compare the ${y} cm duckling with the next one.`, 'good');
-  sortEvents(ev.slice(1));
-}
-
-// You ran (or glided) into a duckling: shoving the taller one of the pair is a "swap".
-function onShove(slot) {
-  const ev = run.shove(slot);
-  shoveCool = 1;
-  if (ev[0]?.[0] === 'wrong') {
-    world.wobble(slot);
-    sfx.boing();
-    toast(`<b>Hey!</b> ${ev[0][1]}`, 'bad');
-    return;
-  }
-  if (ev[0]?.[0] !== 'swapped') return;
-  const [, x, y] = ev[0];
-  world.swap(slot);
+// Quacking on a pad swaps the two ducklings either side of it.
+function onQuack() {
+  if (!playing || sortedWait) return;
+  const k = world.padUnder(bean.pos.x, bean.pos.z);
+  if (k === null || world.kidAt(k).anim || world.kidAt(k + 1).anim) return;
+  const r = run.swap(k);
+  world.swap(k);
   sfx.boing();
-  setTimeout(sfx.quack, 150);
-  toast(`<b>Swap!</b> The ${x} cm duckling tumbles over the ${y} cm one: taller to the right. Step along to the next spot and keep comparing the ${x} cm duckling.`, 'good');
-  sortEvents(ev.slice(1));
+  toast(r.fixed ? `${cm(r.x)} ⇄ ${cm(r.y)}: now the taller one is on the right.`
+    : `${cm(r.x)} ⇄ ${cm(r.y)}: now the taller one is on the <i>left</i>.`, 'info');
+  setTimeout(() => world.setStars(run.starsFrom), 750);  // once they've landed
+  if (r.sorted) {
+    sortedWait = { t: 1.3 };
+    toast(`<b>Everyone's in order!</b> ${run.swaps} swap${run.swaps > 1 ? 's' : ''} (bubble sort needs ${run.minSwaps}, the fewest possible). <b>Places, everyone!</b>`, 'good');
+  }
 }
 
 // ---- The photo: when bubble sort finishes, or when you call it early ----
 function startPhoto(reason) {
   if (shoot) return;
   playing = false;
-  pendingReturn = null;
+  sortedWait = null;
   world.setPair(null, '', false);
-  shoot = { t: 0, reason, broken: new Set(breaks(run.sort.a)), shot: false, said: 0 };
+  world.setStars(run.n);  // (stars are hidden for the photo)
+  shoot = { t: 0, reason, broken: new Set(breaks(run.a)), shot: false, said: 0 };
   // You hop out of the picture, next to the photographer.
   bean.respawnAt(CAMERA_AT[0] + 3, CAMERA_AT[2] - 1, Math.PI, 0);
-  toast(reason === 'clean' ? '<b>A whole pass with no swaps: everyone is in order!</b> Bubble sort can stop early when nothing moves. <b>Places, everyone!</b>'
-    : reason === 'sorted' ? '<b>Every duckling has a gold star!</b> <b>Places, everyone!</b>'
-      : '<b>You call the photographer over.</b> Is the class in order?', reason === 'signal' ? 'info' : 'good');
+  if (reason === 'signal') toast('<b>You call the photographer over.</b> Is the class in order?', 'info');
 }
 
 function updatePhoto(dt) {
@@ -165,14 +125,13 @@ function updatePhoto(dt) {
   if (shoot.shot && shoot.t >= 3.3) world.flash(false);
   if (shoot.shot && !shoot.judged && shoot.t >= 3.6) {
     shoot.judged = true;
-    const a = run.sort.a, br = [...shoot.broken];
+    const a = run.a, br = [...shoot.broken];
     if (!br.length) {
       setTimeout(sfx.done, 200);
       world.burst(new THREE.Vector3(0, 4, 0), 80);
       toast('<b>Perfect class photo!</b> Shortest on the left, tallest on the right: everyone can be seen, and everyone is smiling.', 'good');
     } else {
-      sfx.crack();
-      br.forEach((_, i) => { setTimeout(sfx.squawk, 300 + i * 450); setTimeout(sfx.squawk, 1700 + i * 380); });
+      sfx.aww();
       toast(`<b>Oh no, the photo's ruined!</b> ${br.map((i) => `The ${a[i]} cm duckling is shorter than the ${a[i - 1]} cm one on its left`).join('; ')}. They're furious!`, 'bad');
     }
   }
@@ -192,8 +151,8 @@ function photoCamera() {
 // ---- Input ----
 const controls = new Controls(follow, renderer.domElement, {
   hint() { hints = !hints; },
-  quack() { bean.quack(); sfx.quack(); },
-  respawn() { if (playing) { pendingReturn = null; toSpot(run.lead); sfx.respawn(); } },
+  quack() { bean.quack(); sfx.quack(); onQuack(); },
+  respawn() { if (playing) { toPad(run.hint() ?? 0); sfx.respawn(); } },
   key(code) { if (code === 'KeyB' && playing) startPhoto('signal'); },
 });
 $('attack').addEventListener('click', () => { if (playing) startPhoto('signal'); });
@@ -205,28 +164,29 @@ cells.innerHTML = photo.kids.map(() => '<div class="cell"><span class="bar"></sp
 const name = photo.name.split(': ')[1];
 $('level-name').textContent = name;
 $('switch').innerHTML = levelKey === 'full'
-  ? 'Short on time? <a href="?level=demo">Play the Demo (3 passes)</a>'
-  : 'Want a bigger challenge? <a href="?level=full">Try the Whole Class (5 passes)</a>';
+  ? 'Short on time? <a href="?level=demo">Play the Demo (5 swaps to sort)</a>'
+  : 'Want a bigger challenge? <a href="?level=full">Try the Whole Class (13 swaps to sort)</a>';
 
 function currentScore(perfect) {
-  return sortScore({ comparisons: run.sort.comparisons, seconds: elapsed, mistakes: run.mistakes, falls: 0, finished: perfect }).total;
+  const inPlace = run.a.filter((v, i) => v === run.final[i]).length;
+  return photoScore({ perfect, seconds: elapsed, swaps: run.swaps, minSwaps: run.minSwaps, inPlace }).total;
 }
 
 function updateHud() {
-  const s = run.sort, here = world.spotUnder(bean.pos.x, bean.pos.z);
-  $('step').textContent = s.done ? `Sorted! · ${name}` : `Pass ${s.pass + 1} · comparison ${s.j + 1} of ${s.end} · ${name}`;
-  $('compare').innerHTML = s.done ? 'all done' : `${heights(s)}`;
-  $('score').textContent = currentScore(shoot?.judged && !shoot.broken.size).toLocaleString();
-  $('comparisons').textContent = s.comparisons;
-  $('swaps').textContent = s.swaps;
+  const h = shoot ? null : run.hint(), pad = world.padUnder(bean.pos.x, bean.pos.z);
+  $('step').textContent = run.sorted ? `In order! · ${name}` : `Bubble sort pass ${run.pass + 1} · ${name}`;
+  $('compare').innerHTML = h === null ? 'everyone in order' : `${cm(run.a[h])} and ${cm(run.a[h + 1])}`;
+  $('score').textContent = currentScore(!!shoot?.judged && !shoot.broken.size).toLocaleString();
+  $('swaps').textContent = run.swaps;
+  $('fewest').textContent = run.minSwaps;
   $('time').textContent = clock(elapsed);
   $('attack').disabled = !playing;
-  const max = Math.max(...s.a), min = Math.min(...s.a);
+  const max = Math.max(...run.a), min = Math.min(...run.a), stars = run.starsFrom;
   [...cells.children].forEach((c, i) => {
-    const pair = !s.done && !shoot && (i === s.j || i === s.j + 1);
-    c.className = `cell${pair ? ' pair' : ''}${s.locked.has(i) ? ' locked' : ''}${i === here ? ' you' : ''}`;
-    c.querySelector('.v').textContent = s.a[i];
-    c.querySelector('.bar').style.height = `${8 + ((s.a[i] - min) / (max - min)) * 26}px`;
+    const pair = h !== null && hints && (i === h || i === h + 1);
+    c.className = `cell${pair ? ' pair' : ''}${i >= stars ? ' locked' : ''}${playing && pad !== null && (i === pad || i === pad + 1) ? ' you' : ''}`;
+    c.querySelector('.v').textContent = run.a[i];
+    c.querySelector('.bar').style.height = `${8 + ((run.a[i] - min) / (max - min)) * 26}px`;
   });
 }
 
@@ -237,8 +197,7 @@ $('play').addEventListener('click', () => {
   $('intro').classList.remove('open');
   reset();
   playing = true;
-  const s = run.sort;
-  toast(`You're on the first spot, in front of the ${s.a[0]} cm duckling. Compare it with the ${s.a[1]} cm one on its right: if it's <b>taller</b>, run into it to shove it along (a swap). If it's <b>shorter</b>, just walk on to the next spot (keep).`, 'info');
+  toast('Stand on a <b>⇄ pad</b> between two ducklings and <b>quack</b> (Q) to swap them. Shortest on the left, tallest on the right. Swap whichever you like!', 'info');
 });
 $('again').addEventListener('click', () => {
   sfx.good();
@@ -248,22 +207,19 @@ $('again').addEventListener('click', () => {
 });
 
 function finish() {
-  const s = run.sort, perfect = !shoot.broken.size;
+  const perfect = !shoot.broken.size, extra = run.swaps - run.minSwaps;
   $('final-title').textContent = perfect ? 'Perfect class photo!' : 'Oops! Retake?';
   $('final-sub').textContent = perfect ? 'Shortest to tallest, and everyone is smiling' : `${shoot.broken.size} duckling${shoot.broken.size > 1 ? 's are' : ' is'} out of order`;
   $('final-score').textContent = currentScore(perfect).toLocaleString();
-  $('final-line').innerHTML = s.a.map((v, i) => (shoot.broken.has(i) ? `<b class="broke">${v} ✗</b>` : v)).join(' → ');
-  $('final-comparisons').textContent = s.comparisons;
-  $('final-swaps').textContent = s.swaps;
-  $('final-passes').textContent = s.pass + 1;
-  $('final-mistakes').textContent = run.mistakes;
+  $('final-line').innerHTML = run.a.map((v, i) => (shoot.broken.has(i) ? `<b class="broke">${v} ✗</b>` : v)).join(' → ');
+  $('final-swaps').textContent = run.swaps;
+  $('final-fewest').textContent = run.minSwaps;
   $('final-time').textContent = clock(elapsed);
-  const n = s.n, worst = (n * (n - 1)) / 2;
   $('final-why').textContent = !perfect
-    ? `Bubble sort would have fixed it: keep comparing neighbours, shoving the taller one to the right, pass after pass, until a whole pass needs no swaps. You'd made ${s.comparisons} comparisons when the photo was taken.`
-    : shoot.reason === 'signal'
-      ? 'The class happened to be in order, but you called the photographer before bubble sort could know it: only a whole pass with no swaps proves the line is sorted.'
-      : `Why it works: each pass carries the tallest duckling still out of place to the right end, like a bubble rising, so after k passes the last k are in place. With ${n} ducklings that's at most ${worst} comparisons. You needed ${s.comparisons}, because a pass with no swaps proves the line is sorted.`;
+    ? 'Bubble sort would have got there: compare neighbours from left to right and swap whenever the left one is taller, pass after pass, until nothing is out of order. The spotlight always shows the pair it would swap next.'
+    : extra <= 0
+      ? `${run.minSwaps} swaps, the fewest possible! Each swap of an out-of-order pair fixes exactly one pair that's the wrong way round, and there were ${run.minSwaps} of them. That's exactly what bubble sort does.`
+      : `Bubble sort would have needed only ${run.minSwaps} swaps: each of its swaps fixes exactly one pair that's the wrong way round. You used ${run.swaps}, so ${extra} undid earlier work.`;
   $('submit-row').hidden = false;
   $('board').hidden = true;
   $('finish').classList.add('open');
@@ -274,7 +230,7 @@ try { nameInput.value = localStorage.getItem('prims-isles.name') || ''; } catch 
 $('submit').addEventListener('click', async () => {
   const who = nameInput.value.trim().slice(0, 16) || 'Duck';
   try { localStorage.setItem('prims-isles.name', who); } catch (e) { /* private mode */ }
-  const id = await leaderboard.submit({ level: photo.name, name: who, score: currentScore(!shoot.broken.size), seconds: Math.round(elapsed), mistakes: run.mistakes, falls: 0, at: Date.now() });
+  const id = await leaderboard.submit({ level: photo.name, name: who, score: currentScore(!shoot.broken.size), seconds: Math.round(elapsed), mistakes: Math.max(0, run.swaps - run.minSwaps), falls: 0, at: Date.now() });
   showLeaderboard(await leaderboard.top(photo.name), id);
   sfx.good();
 });
@@ -287,7 +243,6 @@ let last = performance.now();
 function tick(dt, scripted) {
   const input = playing ? scripted || controls.read() : Controls.idle();
   if (playing) elapsed += dt;
-  shoveCool = Math.max(0, shoveCool - dt);
 
   const events = [];
   bean.update(dt, input, world, events);
@@ -297,26 +252,10 @@ function tick(dt, scripted) {
     if (kind === 'glide') sfx.glide();
     if (kind === 'land') sfx.land();
   }
-
-  if (playing) {
-    // Running or gliding into a duckling shoves it.
-    if (!shoveCool) {
-      for (const k of world.kids) {
-        if (k.anim) continue;
-        const dx = k.x - bean.pos.x, dz = -bean.pos.z, d = Math.hypot(dx, dz);
-        const toward = (bean.vel.x * dx + bean.vel.z * dz) / (d || 1);
-        if (d < k.shape.r + 0.8 && (bean.gliding || toward > 3)) { onShove(k.slot); break; }
-      }
-    }
-    if (!busy() && bean.onGround) {
-      const spot = world.spotUnder(bean.pos.x, bean.pos.z);
-      if (spot !== null) onBoard(spot);
-    }
-    if (pendingReturn && (pendingReturn.t -= dt) <= 0) { pendingReturn = null; toSpot(run.lead); sfx.respawn(); }
-  }
+  if (sortedWait && (sortedWait.t -= dt) <= 0) startPhoto('sorted');
   if (shoot) updatePhoto(dt);
-  const s = run.sort;
-  if (!s.done && !shoot) world.setPair(s.j, `${s.a[s.j]}  vs  ${s.a[s.j + 1]}`, hints);
+  const h = shoot ? null : run.hint();
+  world.setPair(hints ? h : null, h === null ? '' : `${run.a[h]}  vs  ${run.a[h + 1]}`, hints);
   world.update(dt, playing ? bean.pos : null);
   if (shoot) photoCamera(); else follow.update(dt, bean);
 }
@@ -342,7 +281,7 @@ requestAnimationFrame(frame);
 // Exposed for automated play-testing (tools/ and the browser console).
 window.game = {
   world, bean, follow, controls, get run() { return run; }, get playing() { return playing; }, get shoot() { return shoot; },
-  startPhoto, draw,
+  startPhoto, draw, quack: () => controls.on.quack(),
   tick(dt, move = [0, 0], jumpPressed = false, jumpHeld = jumpPressed, glide = false) {
     tick(dt, { move: new THREE.Vector2(...move), jump: jumpHeld, jumpPressed, glidePressed: glide });
   },

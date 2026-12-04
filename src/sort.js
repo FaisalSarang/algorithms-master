@@ -155,3 +155,63 @@ export class SortRun {
     return [['wrong', why]];
   }
 }
+
+// Class Photo's free play: the player swaps any neighbouring pair they like, in any order,
+// and nothing is ever refused. Bubble sort only supplies the hint: the pair it would swap
+// next, worked out from the line as it actually stands. It scans left to right from where
+// it has got to, passing in-order pairs, and stops at the first pair with the taller one on
+// the left. A pass ends at the sorted run on the right (the gold stars): those are in their
+// final places. If the player messes up part they'd done, the stars just go out and bubble
+// sort carries on.
+export class FreeSort {
+  constructor(values) {
+    this.a = [...values];
+    this.n = values.length;
+    this.final = [...values].sort((x, y) => x - y);
+    this.swaps = 0;
+    this.pass = 0;
+    this.j = 0;
+    this.minSwaps = inversions(values);  // what bubble sort needs: the fewest possible
+    this.settle();
+  }
+
+  get sorted() { return this.a.every((v, i) => v === this.final[i]); }
+
+  // Where the gold stars start: the right-hand run already in its final places.
+  get starsFrom() {
+    let k = this.n;
+    while (k > 0 && this.a[k - 1] === this.final[k - 1]) k--;
+    return k;
+  }
+
+  // The pair (left slot) bubble sort would swap next, or null when the line is sorted.
+  hint() { return this.sorted ? null : this.j; }
+
+  // Moves the scan on past pairs already in order, starting new passes as needed.
+  settle() {
+    if (this.sorted) return;
+    for (let guard = 0; guard < this.n * this.n + 2; ++guard) {
+      const end = this.starsFrom - 1;  // the last pair this pass looks at is (end - 1, end)
+      if (this.j >= end) { this.pass++; this.j = 0; continue; }
+      if (this.a[this.j] > this.a[this.j + 1]) return;
+      this.j++;
+    }
+  }
+
+  // The player swapped the ducklings in slots k and k + 1. Says what that was.
+  swap(k) {
+    const [x, y] = [this.a[k], this.a[k + 1]], hinted = k === this.hint();
+    [this.a[k], this.a[k + 1]] = [y, x];
+    this.swaps++;
+    if (hinted) this.j++;  // bubble sort's own step: carry on with the taller one
+    this.settle();
+    return { x, y, hinted, fixed: x > y, sorted: this.sorted };
+  }
+}
+
+// How many pairs are out of order: the fewest neighbour swaps that sort the line.
+export function inversions(values) {
+  let n = 0;
+  values.forEach((x, i) => { for (let k = i + 1; k < values.length; ++k) if (x > values[k]) n++; });
+  return n;
+}

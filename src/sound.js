@@ -161,6 +161,11 @@ export const sfx = {
     if (quackBuf) return [0, 0.16, 0.32].forEach((at) => playQuack(0.8 * p, 0.6, at));
     [0, 0.13, 0.26].forEach((at) => quackNote({ at, f0: 380 * p, f1: 260 * p, dur: 0.1, vol: 0.14 }));
   },
+  // Class Photo: a ruined photo. A soft, quiet two-note "aww" that slides down.
+  aww() {
+    tone({ f0: NOTE(67), f1: NOTE(65), dur: 0.35, type: 'triangle', vol: 0.07, attack: 0.04 });
+    tone({ f0: NOTE(64), f1: NOTE(60), dur: 0.6, type: 'triangle', vol: 0.06, at: 0.32, attack: 0.05 });
+  },
   // Class Photo: the camera's shutter (a click and a whirr).
   shutter() { noise({ dur: 0.04, vol: 0.4, type: 'highpass', f0: 3000 }); noise({ dur: 0.05, vol: 0.3, type: 'highpass', f0: 2200, at: 0.07 }); tone({ f0: 900, f1: 1400, dur: 0.25, type: 'triangle', vol: 0.04, at: 0.12 }); },
   // Bubble Fleet

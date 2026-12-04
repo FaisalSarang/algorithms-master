@@ -19,6 +19,15 @@ export function sortScore({ comparisons, seconds, mistakes, falls, finished }) {
   return { total, timeBonus };
 }
 
+// Class Photo: a perfect photo is worth 2000 plus the time bonus, minus 250 for every swap
+// beyond the fewest possible (bubble sort's count). A ruined photo scores 100 for each
+// duckling already standing in its final place.
+export function photoScore({ perfect, seconds, swaps, minSwaps, inPlace }) {
+  if (!perfect) return { total: inPlace * 100, timeBonus: 0 };
+  const timeBonus = Math.max(0, POINTS.timeBonus - Math.round(seconds * POINTS.perSecond));
+  return { total: Math.max(0, 2000 + timeBonus - 250 * Math.max(0, swaps - minSwaps)), timeBonus };
+}
+
 const KEY = 'prims-isles.leaderboard.v1';
 
 // Kept in this browser for now. A server version would POST to submit and GET top.
