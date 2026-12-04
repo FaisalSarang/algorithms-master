@@ -114,7 +114,9 @@ The two hand-made maps the game used to have (`DEMO` and `GRAND_TOUR` in `src/gr
 
 Seven ducklings stand in a row in front of a height chart, each with its height on a sign. The photographer wants them from shortest on the left to tallest on the right, as seen from the camera.
 
-**Free play.** Between each pair of neighbours there's a ⇄ pad. Stand on one and quack (Q, X on a controller), and those two ducklings swap: the left one hops over the right one. Swap any pair you like, in any order. Nothing is refused, nothing is undone, and the game never moves you.
+**Quack to swap.** Between each pair of neighbours there's a ⇄ pad. Stand on one and quack (Q, X on a controller), and those two ducklings swap: the left one hops over the right one. Nothing is refused, nothing is undone, and the game never moves you.
+
+**Three hearts.** Do it the bubble sort way: any swap that isn't bubble sort's next one (the spotlit pair) still happens, but costs a heart. A 💔 floats up over your duck, the hearts in the sidebar shake, and a short message says it wasn't bubble sort's swap (without saying which one was: that's the spotlight's job). Lose all three and the photographer takes the photo there and then, ready or not.
 
 **The only hint is the spotlight.** It shows the pair bubble sort would swap next. It's worked out from the line as it stands, so it stays right whatever you've done (`FreeSort` in `src/sort.js`):
 - it scans left to right from where bubble sort has got to, passing pairs already in order, and stops at the first pair where the left duckling is taller
@@ -136,7 +138,7 @@ Levels:
 - **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. Sorting it takes 5 swaps.
 - **Whole Class** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. Sorting it takes 13 swaps.
 
-Score: a perfect photo is worth 2000 plus the time bonus (9000 − 15 per second), minus 250 for each swap beyond the fewest possible. A ruined photo scores 100 for each duckling already in its final place.
+Score: a perfect photo is worth 2000, plus the time bonus (9000 − 15 per second), plus 1000 for each heart left. A ruined photo scores 100 for each duckling already in its final place.
 
 ## Getting ready for multiplayer
 
@@ -180,4 +182,4 @@ npm test
 
 `tools/test-graph.js` draws 300 random maps of each size and checks every rule above on each (including that Prim's answer is the true minimum, by brute force), checks the fixed test maps, that every rule classifies bridges correctly, plays a full run with mistakes through the rules, and checks that molten rocks land on the deck, follow the clock and only hit as they land.
 
-`tools/test-sort.js` checks bubble sort itself (swaps equal inversions, the early exit), where a line breaks, that following Class Photo's spotlight is exactly bubble sort in the fewest swaps, that random swaps never break the hint, and plays Bubble Fleet runs through the rules.
+`tools/test-sort.js` checks bubble sort itself (swaps equal inversions, the early exit), where a line breaks, that following Class Photo's spotlight is exactly bubble sort in the fewest swaps and keeps every heart, that any other swap costs one, that random swaps never break the hint, and plays Bubble Fleet runs through the rules.

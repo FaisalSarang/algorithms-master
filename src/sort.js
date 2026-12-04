@@ -163,8 +163,11 @@ export class SortRun {
 // the left. A pass ends at the sorted run on the right (the gold stars): those are in their
 // final places. If the player messes up part they'd done, the stars just go out and bubble
 // sort carries on.
+// Swaps still aren't refused, but any swap that isn't bubble sort's next one costs a heart.
+export const HEARTS = 3;
 export class FreeSort {
-  constructor(values) {
+  constructor(values, hearts = HEARTS) {
+    this.hearts = hearts;
     this.a = [...values];
     this.n = values.length;
     this.final = [...values].sort((x, y) => x - y);
@@ -204,8 +207,9 @@ export class FreeSort {
     [this.a[k], this.a[k + 1]] = [y, x];
     this.swaps++;
     if (hinted) this.j++;  // bubble sort's own step: carry on with the taller one
+    else this.hearts = Math.max(0, this.hearts - 1);  // not how bubble sort goes: lose a heart
     this.settle();
-    return { x, y, hinted, fixed: x > y, sorted: this.sorted };
+    return { x, y, hinted, fixed: x > y, sorted: this.sorted, heartLost: !hinted, hearts: this.hearts };
   }
 }
 

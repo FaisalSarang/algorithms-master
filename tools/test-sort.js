@@ -1,5 +1,5 @@
 // Checks Bubble Fleet's rules. Usage: node tools/test-sort.js
-import { FLEETS, PHOTOS, BubbleSort, SortRun, FreeSort, inversions, breaks } from '../src/sort.js';
+import { FLEETS, PHOTOS, BubbleSort, SortRun, FreeSort, HEARTS, inversions, breaks } from '../src/sort.js';
 
 let failures = 0;
 const check = (name, ok, extra = '') => {
@@ -182,6 +182,18 @@ for (const [key, photo] of Object.entries(PHOTOS)) {
   const g = new FreeSort([2, 1, 3]);
   const r = g.swap(1);
   check('[free] swapping an in-order pair is allowed, just reported', !r.fixed && !r.hinted && g.a.join() === '2,3,1' && g.hint() === 1);
+}
+
+// Hearts: bubble sort's own swaps are free; any other swap costs one.
+{
+  const f = new FreeSort(PHOTOS.demo.kids);
+  while (f.hint() !== null) f.swap(f.hint());
+  check('[hearts] following bubble sort keeps every heart', f.hearts === HEARTS && f.sorted);
+  const g = new FreeSort(PHOTOS.demo.kids), off = g.hint() === 0 ? 2 : 0;
+  const r = g.swap(off);
+  check("[hearts] a swap that is not bubble sort's next costs a heart (and still happens)", r.heartLost && g.hearts === HEARTS - 1 && g.swaps === 1);
+  g.swap(off); g.swap(off === 2 ? 3 : 2); g.swap(off);
+  check('[hearts] hearts never go below zero', g.hearts === 0);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll passed');

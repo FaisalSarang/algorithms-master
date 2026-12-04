@@ -161,6 +161,8 @@ export const sfx = {
     if (quackBuf) return [0, 0.16, 0.32].forEach((at) => playQuack(0.8 * p, 0.6, at));
     [0, 0.13, 0.26].forEach((at) => quackNote({ at, f0: 380 * p, f1: 260 * p, dur: 0.1, vol: 0.14 }));
   },
+  // Class Photo: a heart lost (a swap bubble sort wouldn't make). Short, soft and low.
+  heartLost() { tone({ f0: 520, f1: 260, dur: 0.28, type: 'triangle', vol: 0.09 }); tone({ f0: 390, f1: 200, dur: 0.3, type: 'sine', vol: 0.05, at: 0.12 }); },
   // Class Photo: a ruined photo. A soft, quiet two-note "aww" that slides down.
   aww() {
     tone({ f0: NOTE(67), f1: NOTE(65), dur: 0.35, type: 'triangle', vol: 0.07, attack: 0.04 });

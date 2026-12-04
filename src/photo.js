@@ -84,6 +84,11 @@ export class PhotoWorld {
     this.buildPhotographer();
     this.buildSpots();
     this.kids = photo.kids.map((cm, i) => new Kid(this, i, cm));
+    // A broken heart that floats up over the player after a swap bubble sort wouldn't make.
+    this.heart = labelSprite('💔', { size: 1.6, bg: '#ffffff', fg: '#ff4a3d' });
+    this.heart.visible = false;
+    this.heartT = 0;
+    this.scene.add(this.heart);
     this.pair = null;
     this.reset();
   }
@@ -316,6 +321,12 @@ export class PhotoWorld {
     this.cheer = broken.size ? -1 : 1;
   }
 
+  popHeart(at) {
+    this.heartT = 1.4;
+    this.heart.position.set(at.x, at.y + 3, at.z);
+    this.heart.visible = true;
+  }
+
   flash(on) { this.flashMat.color.set(on ? 0xffffff : 0xdddddd); }
 
   // ---- Collision queries (the same as World's, for the player) ----
@@ -353,6 +364,13 @@ export class PhotoWorld {
   update(dt, you) {
     this.time += dt;
     const t = this.time, pulse = 0.5 + 0.5 * Math.sin(t * 5);
+    if (this.heartT > 0) {  // the broken heart rises, wobbles and fades
+      this.heartT = Math.max(0, this.heartT - dt);
+      this.heart.position.y += dt * 1.2;
+      this.heart.material.rotation = Math.sin(t * 18) * 0.2 * this.heartT;
+      this.heart.material.opacity = Math.min(1, this.heartT * 2);
+      this.heart.visible = this.heartT > 0;
+    }
     this.clouds.rotation.y = t * 0.004;
     for (const k of this.kids) {
       if (k.anim) {

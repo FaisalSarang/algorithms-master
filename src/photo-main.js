@@ -1,10 +1,11 @@
 // Class Photo: the game loop. Ties the courtyard, the player and bubble sort together.
 // Seven ducklings must line up shortest to tallest for the class photo. Stand on the pad
 // between two neighbours and quack, and they swap. Swap whatever you like: nothing is ever
-// refused or undone. The only help is the spotlight, on the pair bubble sort would swap next.
+// refused or undone, but a swap that isn't bubble sort's next one (the spotlit pair) costs a
+// heart, and with no hearts left the photo is taken there and then.
 // Once the class is in order the photo is taken; or call it early, and see who's furious.
 import * as THREE from 'three';
-import { PHOTOS, FreeSort, breaks } from './sort.js';
+import { PHOTOS, FreeSort, HEARTS, breaks } from './sort.js';
 import { PhotoWorld, SPOT_Z, CAMERA_AT, GAP } from './photo.js';
 import { Bean, FollowCamera } from './player.js';
 import { Controls } from './input.js';
@@ -53,7 +54,7 @@ const follow = new FollowCamera(camera);
 // ---- Game state ----
 let run, elapsed, playing = false, hints = true;
 let shoot = null;          // the photo: { t, reason, broken, shot, perfect }
-let sortedWait = null;     // { t }: the class just got in order; the photo follows
+let sortedWait = null;     // { t, reason }: sorted, or out of hearts; the photo follows
 
 function reset() {
   run = new FreeSort(photo.kids);
@@ -81,11 +82,21 @@ function onQuack() {
   const r = run.swap(k);
   world.swap(k);
   sfx.boing();
-  toast(r.fixed ? `${cm(r.x)} ⇄ ${cm(r.y)}: now the taller one is on the right.`
-    : `${cm(r.x)} ⇄ ${cm(r.y)}: now the taller one is on the <i>left</i>.`, 'info');
+  const what = r.fixed ? `${cm(r.x)} ⇄ ${cm(r.y)}: now the taller one is on the right.`
+    : `${cm(r.x)} ⇄ ${cm(r.y)}: now the taller one is on the <i>left</i>.`;
+  if (r.heartLost) {
+    setTimeout(sfx.heartLost, 120);
+    world.popHeart(bean.pos);
+    heartFlash();
+    toast(`💔 ${what} That's not the swap bubble sort would make. ${r.hearts ? `${r.hearts} heart${r.hearts > 1 ? 's' : ''} left.` : '<b>No hearts left!</b>'}`, 'bad');
+  } else {
+    toast(what, 'info');
+  }
   setTimeout(() => world.setStars(run.starsFrom), 750);  // once they've landed
-  if (r.sorted) {
-    sortedWait = { t: 1.3 };
+  if (!r.sorted && !r.hearts) {
+    sortedWait = { t: 1.4, reason: 'hearts' };
+  } else if (r.sorted) {
+    sortedWait = { t: 1.3, reason: 'sorted' };
     toast(`<b>Everyone's in order!</b> ${run.swaps} swap${run.swaps > 1 ? 's' : ''} (bubble sort needs ${run.minSwaps}, the fewest possible). <b>Places, everyone!</b>`, 'good');
   }
 }
@@ -101,6 +112,7 @@ function startPhoto(reason) {
   // You hop out of the picture, next to the photographer.
   bean.respawnAt(CAMERA_AT[0] + 3, CAMERA_AT[2] - 1, Math.PI, 0);
   if (reason === 'signal') toast('<b>You call the photographer over.</b> Is the class in order?', 'info');
+  if (reason === 'hearts') toast("<b>Out of hearts!</b> The photographer won't wait any longer: the photo is taken as the class stands.", 'bad');
 }
 
 function updatePhoto(dt) {
@@ -169,7 +181,13 @@ $('switch').innerHTML = levelKey === 'full'
 
 function currentScore(perfect) {
   const inPlace = run.a.filter((v, i) => v === run.final[i]).length;
-  return photoScore({ perfect, seconds: elapsed, swaps: run.swaps, minSwaps: run.minSwaps, inPlace }).total;
+  return photoScore({ perfect, seconds: elapsed, hearts: run.hearts, inPlace }).total;
+}
+
+// The hearts in the sidebar give a little shake when one is lost.
+function heartFlash() {
+  const el = $('hearts');
+  el.classList.remove('lost'); void el.offsetWidth; el.classList.add('lost');
 }
 
 function updateHud() {
@@ -178,6 +196,7 @@ function updateHud() {
   $('compare').innerHTML = h === null ? 'everyone in order' : `${cm(run.a[h])} and ${cm(run.a[h + 1])}`;
   $('score').textContent = currentScore(!!shoot?.judged && !shoot.broken.size).toLocaleString();
   $('swaps').textContent = run.swaps;
+  $('hearts').textContent = '❤️'.repeat(run.hearts) + '🤍'.repeat(HEARTS - run.hearts);
   $('fewest').textContent = run.minSwaps;
   $('time').textContent = clock(elapsed);
   $('attack').disabled = !playing;
@@ -207,19 +226,23 @@ $('again').addEventListener('click', () => {
 });
 
 function finish() {
-  const perfect = !shoot.broken.size, extra = run.swaps - run.minSwaps;
-  $('final-title').textContent = perfect ? 'Perfect class photo!' : 'Oops! Retake?';
-  $('final-sub').textContent = perfect ? 'Shortest to tallest, and everyone is smiling' : `${shoot.broken.size} duckling${shoot.broken.size > 1 ? 's are' : ' is'} out of order`;
+  const perfect = !shoot.broken.size, lost = HEARTS - run.hearts, outOfHearts = shoot.reason === 'hearts';
+  $('final-title').textContent = perfect ? 'Perfect class photo!' : outOfHearts ? 'Out of hearts!' : 'Oops! Retake?';
+  $('final-sub').textContent = perfect ? 'Shortest to tallest, and everyone is smiling'
+    : `${shoot.broken.size} duckling${shoot.broken.size > 1 ? 's are' : ' is'} out of order`;
+  $('final-hearts').textContent = '❤️'.repeat(run.hearts) + '🤍'.repeat(lost);
   $('final-score').textContent = currentScore(perfect).toLocaleString();
   $('final-line').innerHTML = run.a.map((v, i) => (shoot.broken.has(i) ? `<b class="broke">${v} ✗</b>` : v)).join(' → ');
   $('final-swaps').textContent = run.swaps;
   $('final-fewest').textContent = run.minSwaps;
   $('final-time').textContent = clock(elapsed);
-  $('final-why').textContent = !perfect
-    ? 'Bubble sort would have got there: compare neighbours from left to right and swap whenever the left one is taller, pass after pass, until nothing is out of order. The spotlight always shows the pair it would swap next.'
-    : extra <= 0
-      ? `${run.minSwaps} swaps, the fewest possible! Each swap of an out-of-order pair fixes exactly one pair that's the wrong way round, and there were ${run.minSwaps} of them. That's exactly what bubble sort does.`
-      : `Bubble sort would have needed only ${run.minSwaps} swaps: each of its swaps fixes exactly one pair that's the wrong way round. You used ${run.swaps}, so ${extra} undid earlier work.`;
+  $('final-why').textContent = outOfHearts
+    ? "Bubble sort never jumps around: it compares neighbours from left to right and swaps only when the left one is taller, pass after pass. Every other swap cost a heart. Follow the spotlight if you get lost!"
+    : !perfect
+      ? 'Bubble sort would have got there: compare neighbours from left to right and swap whenever the left one is taller, pass after pass, until nothing is out of order. The spotlight always shows the pair it would swap next.'
+      : lost === 0
+        ? `Pure bubble sort, every heart kept! ${run.minSwaps} swaps is also the fewest possible: each swap of an out-of-order pair fixes exactly one pair that's the wrong way round, and there were ${run.minSwaps} of them.`
+        : `In order, but ${lost} of your swaps weren't the ones bubble sort makes, and each cost a heart. Bubble sort compares neighbours left to right and swaps only when the left one is taller: ${run.minSwaps} swaps, no hearts lost.`;
   $('submit-row').hidden = false;
   $('board').hidden = true;
   $('finish').classList.add('open');
@@ -230,7 +253,7 @@ try { nameInput.value = localStorage.getItem('prims-isles.name') || ''; } catch 
 $('submit').addEventListener('click', async () => {
   const who = nameInput.value.trim().slice(0, 16) || 'Duck';
   try { localStorage.setItem('prims-isles.name', who); } catch (e) { /* private mode */ }
-  const id = await leaderboard.submit({ level: photo.name, name: who, score: currentScore(!shoot.broken.size), seconds: Math.round(elapsed), mistakes: Math.max(0, run.swaps - run.minSwaps), falls: 0, at: Date.now() });
+  const id = await leaderboard.submit({ level: photo.name, name: who, score: currentScore(!shoot.broken.size), seconds: Math.round(elapsed), mistakes: HEARTS - run.hearts, falls: 0, at: Date.now() });
   showLeaderboard(await leaderboard.top(photo.name), id);
   sfx.good();
 });
@@ -252,7 +275,7 @@ function tick(dt, scripted) {
     if (kind === 'glide') sfx.glide();
     if (kind === 'land') sfx.land();
   }
-  if (sortedWait && (sortedWait.t -= dt) <= 0) startPhoto('sorted');
+  if (sortedWait && (sortedWait.t -= dt) <= 0) startPhoto(sortedWait.reason);
   if (shoot) updatePhoto(dt);
   const h = shoot ? null : run.hint();
   world.setPair(hints ? h : null, h === null ? '' : `${run.a[h]}  vs  ${run.a[h + 1]}`, hints);

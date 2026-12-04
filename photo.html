@@ -21,6 +21,9 @@
   .cell.locked .bar { background: var(--gold); }
   .ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
   #compare b { font-size: 17px; }
+  #hearts { font-size: 18px; letter-spacing: 2px; display: inline-block; }
+  #hearts.lost { animation: heartshake 0.5s; }
+  @keyframes heartshake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px) scale(1.15); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
   #attack { width: 100%; margin-top: 10px; padding: 8px; border: 0; border-radius: 12px; background: var(--pink); color: #fff;
     font: 800 16px "Baloo 2", sans-serif; box-shadow: 0 4px 0 #c22a62; cursor: pointer; }
   #attack:disabled { opacity: 0.5; cursor: default; }
@@ -58,10 +61,11 @@
       <div class="head"><h1>CLASS PHOTO</h1><button id="btn-mute" aria-label="Sound on">🔊</button></div>
       <div class="step" id="step">Pass 1</div>
       <div class="row"><b class="k">Spotlight</b> <span id="compare"></span></div>
+      <div class="row"><b class="k">Hearts</b> <span id="hearts">❤️❤️❤️</span></div>
       <div class="row"><b class="k">Score</b> <span id="score" class="score">0</span></div>
       <div class="row"><b class="k">Swaps</b> <span id="swaps">0</span> <span style="color:var(--muted)">(fewest possible: <span id="fewest">0</span>)</span></div>
       <div class="row"><b class="k">Time</b> <span id="time">0:00</span></div>
-      <div class="rule">Stand on a <b>⇄ pad</b> and <b>quack</b> to swap the two ducklings either side of it. Swap any pair you like. The spotlight shows the pair <b>bubble sort</b> would swap next: it compares neighbours left to right and swaps whenever the left one is taller.</div>
+      <div class="rule">Stand on a <b>⇄ pad</b> and <b>quack</b> to swap the two ducklings either side of it. The spotlight shows the pair <b>bubble sort</b> would swap next: it compares neighbours left to right and swaps whenever the left one is taller. Any other swap costs a ❤️.</div>
       <button id="attack">📸 TAKE THE PHOTO NOW (B)</button>
     </section>
 
@@ -83,11 +87,12 @@
     <div class="sub"><span id="level-name">Demo</span>: line the class up for the photo, shortest to tallest</div>
     <p>It's class photo day at Duckpond School, and the ducklings are standing in a muddle. The photographer wants them from <b>shortest on the left</b> to <b>tallest on the right</b>.
       Anyone shorter than the duckling on their left gets hidden, and is going to be very grumpy about it.</p>
-    <p>Between each pair of neighbours there's a <b>⇄ pad</b>. Stand on it and <b>quack</b>, and those two swap places. Swap whoever you like, in any order:
-      once the class is in order, the photographer takes the picture.</p>
-    <p>Stuck? The <b>spotlights</b> show the pair <b>bubble sort</b> would swap next. Bubble sort compares neighbours from left to right, swaps them whenever the
+    <p>Between each pair of neighbours there's a <b>⇄ pad</b>. Stand on it and <b>quack</b>, and those two swap places. Once the class is in order, the photographer takes the picture.</p>
+    <p>But do it the <b>bubble sort</b> way: you have <b>3 hearts</b>, and every swap bubble sort wouldn't make costs one (the swap still happens).
+      Lose all three and the photo is taken there and then, ready or not.</p>
+    <p>The <b>spotlights</b> show the pair bubble sort would swap next. Bubble sort compares neighbours from left to right, swaps them whenever the
       left one is taller, and keeps making passes until nobody is out of order. Ducklings already in their final places get a gold star.
-      Fewer swaps score more: bubble sort's count is the fewest possible.</p>
+      Every heart you keep is worth bonus points.</p>
     <div class="legend">
       <span style="--c:#cfe6ff">the pad you're on</span><span style="--c:#fff3b0">in the spotlight</span><span style="--c:#ffc93c">gold star: in place</span>
     </div>
@@ -107,8 +112,8 @@
     <div class="polaroid"><img id="photo-img" alt="The class photo"><span>Duckpond School · Class Photo</span></div>
     <div class="stat big-score">Score <b id="final-score">0</b></div>
     <div class="stat">The class: <span id="final-line"></span></div>
-    <div class="stat">Swaps: <b id="final-swaps">0</b> (fewest possible: <b id="final-fewest">0</b>) · Time: <b id="final-time">0:00</b></div>
-    <div class="stat small">Perfect photo: 2000 + time bonus (9000 − 15 per second) − 250 for each swap beyond the fewest. Otherwise: 100 for each duckling in its final place.</div>
+    <div class="stat">Hearts: <span id="final-hearts"></span> · Swaps: <b id="final-swaps">0</b> (fewest possible: <b id="final-fewest">0</b>) · Time: <b id="final-time">0:00</b></div>
+    <div class="stat small">Perfect photo: 2000 + time bonus (9000 − 15 per second) + 1000 per heart left. Otherwise: 100 for each duckling in its final place.</div>
     <div id="submit-row" class="submit-row">
       <input id="name" maxlength="16" placeholder="Your name" aria-label="Your name for the leaderboard">
       <button id="submit">SAVE SCORE</button>
