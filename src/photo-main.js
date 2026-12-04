@@ -94,11 +94,11 @@ function heartLost() {
 function handle(events) {
   for (const [kind, a, b, why] of events) {
     if (kind === 'swap') { sfx.boing(); toast(`${a} ⇄ ${b}`, 'good'); }
-    if (kind === 'wrong') { heartLost(); toast(why === 'in-order' ? `💔 ${a} &lt; ${b}: no swap needed` : '💔 not the pair at j', 'bad'); }
+    if (kind === 'wrong') { heartLost(); toast(why === 'in-order' ? `💔 ${a} &lt; ${b}: no swap needed` : "💔 not this step's pair", 'bad'); }
     if (kind === 'missed') { heartLost(); world.wobble(run.j); toast(`💔 ${a} &gt; ${b} is TRUE: swap first!`, 'bad'); }
     if (kind === 'next') sfx.click();
-    if (kind === 'pass') { sfx.good(); toast(`🔁 swapped = TRUE → i = ${a}, back to j = 0`, 'info'); }
-    if (kind === 'start') { sfx.click(); toast(`i = ${a}`, 'info'); }
+    if (kind === 'pass') { sfx.good(); toast(`🔁 swapped = TRUE → pass ${a}, back to step 0`, 'info'); }
+    if (kind === 'start') { sfx.click(); toast(`pass ${a}`, 'info'); }
     if (kind === 'done') { sfx.joined(); toast('✅ swapped == FALSE → BREAK', 'good'); photoWait = { t: 1.4, reason: 'sorted' }; }
     if (kind === 'hearts') photoWait = { t: 1.2, reason: 'hearts' };
   }
@@ -215,13 +215,13 @@ function updateHud() {
   setVar('v-swapped', run.swapped ? 'TRUE' : 'FALSE');
   const j = run.j, x = run.a[j], y = run.a[j + 1];
   $('test').innerHTML = run.done ? 'RETURN list ✓'
-    : run.back ? 'walk back to j = 0'
+    : run.back ? 'walk back to step 0'
       : `list[${j}] &gt; list[${j + 1}] → ${x} &gt; ${y} → ${x > y ? '<span class="t">TRUE</span>' : '<span class="f">FALSE</span>'}`;
   const max = Math.max(...run.a), min = Math.min(...run.a), active = !run.done && !shoot;
   [...cells.children].forEach((c, i) => {
     const pair = active && (i === j || i === j + 1);
     c.className = `cell${pair ? ' pair' : ''}${world.kidAt(i)?.locked ? ' locked' : ''}`;
-    c.querySelector('.tag').textContent = active ? (i === j ? 'j' : i === j + 1 ? 'j+1' : '') : '';
+    c.querySelector('.tag').textContent = active ? (i === j ? 'step' : i === j + 1 ? 'step+1' : '') : '';
     c.querySelector('.v').textContent = run.a[i];
     c.querySelector('.bar').style.height = `${8 + ((run.a[i] - min) / (max - min)) * 26}px`;
   });
@@ -235,7 +235,7 @@ function begin() {
   $('finish').classList.remove('open');
   reset();
   playing = true;
-  toast('🦆 between two ducks · <b>Q</b> = swap · walk on = next j', 'info');
+  toast('🦆 between two ducks · <b>Q</b> = swap · walk on = next step', 'info');
 }
 $('play').addEventListener('click', begin);
 $('again').addEventListener('click', begin);

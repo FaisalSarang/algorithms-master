@@ -115,7 +115,9 @@ The two hand-made maps the game used to have (`DEMO` and `GRAND_TOUR` in `src/gr
 Seven ducklings must line up shortest to tallest for the class photo, the bubble sort way. Text is kept to a few words; the sidebar teaches instead:
 
 - **Hearts**, big, at the top.
-- **The pseudocode**, with the line that just ran lit up:
+- **The variables**, big, right under them, with friendly names: `pass`, `step` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `list[2] > list[3] → 130 > 110 → TRUE`.
+- **The list** `list[0..6]`, with `step` and `step+1` marked and gold stars on the ducklings locked in place.
+- **The pseudocode**, further down, with the line that just ran lit up, and a box above it tying the names together: `i = pass` and `j = step` (same values: they're the code's own variables).
 
   ```
   PROCEDURE bubbleSort(list)
@@ -137,8 +139,6 @@ Seven ducklings must line up shortest to tallest for the class photo, the bubble
   END PROCEDURE
   ```
 
-- **The variables** `i`, `j` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `list[2] > list[3] → 130 > 110 → TRUE`.
-- **The list** `list[0..6]`, with `j` and `j+1` marked and gold stars on the ducklings locked in place.
 
 **Playing it is running it** (`BubbleWalk` in `src/sort.js`):
 
