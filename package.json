@@ -1,0 +1,9 @@
+{
+  "name": "prims-isles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/test-graph.js && node tools/test-sort.js",
+    "serve": "python tools/serve.py"
+  }
+}

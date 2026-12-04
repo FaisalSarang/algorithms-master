@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bubble Fleet · Algorithms Master</title>
+<meta name="description" content="A party-platformer where you learn bubble sort by leaping between ships and ramming them into battle order.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/game.css">
+<style>
+  #view { background: #1fa6ff; }
+  /* The line of ships, back (left) to front (right). */
+  #lineup { padding: 10px 10px 8px; }
+  #cells { display: grid; gap: 4px; }
+  .cell { position: relative; padding: 6px 0 4px; border-radius: 8px; background: #e3f0ff; text-align: center; font-weight: 800; font-size: 15px; color: var(--ink); border: 3px solid transparent; }
+  .cell.pair { background: #cfe6ff; border-color: var(--blue); }
+  .cell.locked { background: #ffe9a8; color: #6b4a00; }
+  .cell.you::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -5px; border: 5px solid transparent; border-bottom-color: var(--pink); transform: rotate(180deg); }
+  .cell .bar { display: block; margin: 0 auto 3px; width: 8px; border-radius: 3px; background: var(--blue); }
+  .cell.locked .bar { background: var(--gold); }
+  .ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  #pirates { font-weight: 800; color: #b3202a; }
+  #compare b { font-size: 18px; }
+  #attack { width: 100%; margin-top: 10px; padding: 8px; border: 0; border-radius: 12px; background: #b3202a; color: #fff;
+    font: 800 16px "Baloo 2", sans-serif; box-shadow: 0 4px 0 #7a1219; cursor: pointer; }
+  #attack:disabled { opacity: 0.5; cursor: default; }
+  .broke { color: var(--red); }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="layout">
+  <main id="view">
+    <canvas id="game" aria-label="Bubble Fleet game"></canvas>
+    <div id="touch">
+      <div id="stick"><div id="knob"></div></div>
+      <button class="tbtn" id="btn-jump">JUMP</button>
+      <button class="tbtn" id="btn-glide">GLIDE</button>
+      <button class="tbtn" id="btn-hint">H</button>
+    </div>
+  </main>
+
+  <aside id="side">
+    <section id="prim" class="panel" aria-live="polite">
+      <a class="back" href="index.html">← Algorithms Master</a>
+      <div class="head"><h1>BUBBLE FLEET</h1><button id="btn-mute" aria-label="Sound on">🔊</button></div>
+      <div class="step" id="step">Pass 1</div>
+      <div class="row"><b class="k">Comparing</b> <span id="compare"></span></div>
+      <div class="row"><b class="k">Score</b> <span id="score" class="score">0</span></div>
+      <div class="row"><b class="k">Compared</b> <span id="comparisons">0</span> · <b class="k" style="min-width:0">Swaps</b> <span id="swaps">0</span></div>
+      <div class="row"><b class="k">Pirates</b> <span id="pirates">150 m away</span></div>
+      <div class="rule">Bubble sort: compare each ship with the one <b>ahead</b> of it. More guns? <b>Swap</b>: sail out, knock it aside and park in its berth. Fewer? <b>Keep</b>: jump across to it. Each pass locks the biggest ship in at the front.</div>
+      <button id="attack">⚔ SIGNAL THE ATTACK (B)</button>
+    </section>
+
+    <section id="lineup" class="panel">
+      <div id="cells"></div>
+      <div class="ends"><span>← back of the line</span><span>front →</span></div>
+    </section>
+
+    <section id="toast" class="panel" role="status"></section>
+
+    <div id="keys"><b>WASD</b> run · <b>Space</b> jump · <b>Shift</b> dive<br>stop on a helm to sail: <b>W</b>/<b>S</b> throttle · <b>A</b>/<b>D</b> rudder · <b>Space</b> let go<br><b>B</b> signal the attack<br>drag or <b>Q</b>/<b>E</b> turn camera<br><b>H</b> hints · <b>R</b> respawn · <b>M</b> mute</div>
+    <div id="pad-keys">🎮 <b>Left stick</b> run · <b>Right stick</b> camera<br><b>A</b> jump · <b>B</b> slide<br>at a helm: <b>left stick</b> or <b>RT</b>/<b>LT</b> sail · <b>A</b> let go<br><b>Select</b> signal the attack<br><b>X</b> hints · <b>Y</b> respawn · <b>Start</b> play</div>
+  </aside>
+</div>
+
+<div class="card open" id="intro">
+  <div class="panel">
+    <h2>Bubble Fleet</h2>
+    <div class="sub"><span id="level-name">Demo</span>: put the fleet in battle order before the pirates attack</div>
+    <p>You're the head of the navy. Your seven ships are in the wrong order, and the number on each sail is how many guns it has.
+      The line must run from the <b>fewest guns at the back</b> to the <b>most at the front</b>: the broadside builds from ship to ship,
+      and wherever a ship has fewer guns than the one behind it, the volley breaks and the pirates break through.</p>
+    <p>Sort them with <b>bubble sort</b>:</p>
+    <ol>
+      <li>Start on the ship at the back. The glowing pair is the two ships being compared.</li>
+      <li>If your ship has <b>fewer</b> guns than the one ahead, they're in order. <b>Jump</b> across to the ship ahead.</li>
+      <li>If it has <b>more</b>, swap them. Stop on the green <b>helm</b> to take the wheel and sail anywhere you like. <b>Ram</b> the ship ahead to knock it out of its berth,
+        then park in that berth (stop inside the floats, lined up). The knocked ship is towed into your old berth.</li>
+      <li>At the red buoys the pass is over: the biggest ship has bubbled to the front and locks in gold. Start again from the back.</li>
+      <li>A pass with no swaps means the fleet is sorted, and the battle begins.</li>
+    </ol>
+    <div class="legend">
+      <span style="--c:#4aa3ff">being compared</span><span style="--c:#7dff7d">helm</span>
+      <span style="--c:#ffc93c">locked in place</span><span style="--c:#ff4a3d">end of this pass</span>
+    </div>
+    <div class="controls">WASD to run · Space to jump · on a helm: W/S throttle, A/D rudder · drag to look around · H hides hints.
+      The pirates attack when the clock runs out, or when you signal (B). Knock the wrong ship and it's pushed out of its place!</div>
+    <button class="big" id="play">SET SAIL</button>
+    <div class="switch" id="switch"></div>
+    <div class="switch"><a href="index.html">← Back to the menu</a></div>
+  </div>
+</div>
+
+<div class="card" id="finish">
+  <div class="panel">
+    <h2 id="final-title">Pirates sunk!</h2>
+    <div class="sub" id="final-sub">Your battle line was in perfect order</div>
+    <div class="stat big-score">Score <b id="final-score">0</b></div>
+    <div class="stat">Battle line: <span id="final-line"></span></div>
+    <div class="stat">Comparisons: <b id="final-comparisons">0</b> · Swaps: <b id="final-swaps">0</b> · Passes: <b id="final-passes">0</b></div>
+    <div class="stat">Wrong moves: <b id="final-mistakes">0</b> · Falls: <b id="final-falls">0</b> · Time: <b id="final-time">0:00</b></div>
+    <div class="stat small">Score = 250 per comparison + time bonus if you win (9000 − 15 per second) − 400 per wrong move − 100 per fall.</div>
+    <div id="submit-row" class="submit-row">
+      <input id="name" maxlength="16" placeholder="Your name" aria-label="Your name for the leaderboard">
+      <button id="submit">SAVE SCORE</button>
+    </div>
+    <table id="board" hidden>
+      <thead><tr><th>#</th><th>Name</th><th>Score</th><th>Time</th><th>Wrong</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="final-why"></p>
+    <button class="big" id="again">PLAY AGAIN</button>
+    <div class="switch"><a href="index.html">← Back to the menu</a></div>
+  </div>
+</div>
+
+<script type="module" src="src/bubble-main.js"></script>
+</body>
+</html>

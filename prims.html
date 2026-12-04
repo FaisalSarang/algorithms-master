@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Prim's Isles · Algorithms Master</title>
+<meta name="description" content="A party-platformer where you learn Prim's minimum spanning tree algorithm by running obstacle courses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/game.css">
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="layout">
+  <main id="view">
+    <canvas id="game" aria-label="Prim's Isles game"></canvas>
+    <div id="touch">
+      <div id="stick"><div id="knob"></div></div>
+      <button class="tbtn" id="btn-jump">JUMP</button>
+      <button class="tbtn" id="btn-glide">GLIDE</button>
+      <button class="tbtn" id="btn-hint">H</button>
+      <button class="tbtn" id="btn-quack">QUACK</button>
+    </div>
+  </main>
+
+  <aside id="side">
+    <section id="prim" class="panel" aria-live="polite">
+      <a class="back" href="index.html">← Algorithms Master</a>
+      <div class="head"><h1>PRIM'S ISLES</h1><button id="btn-mute" aria-label="Sound on">🔊</button></div>
+      <div class="step" id="step">Step 1</div>
+      <div class="row"><b class="k">Your tree</b> <span id="tree">A</span></div>
+      <div class="row"><b class="k">Score</b> <span id="score" class="score">0</span></div>
+      <div class="row"><b class="k">Tree cost</b> <span id="total">0</span></div>
+      <div class="row"><b class="k">Bridges</b> <span id="chosen">none yet</span></div>
+      <div class="row"><b class="k">Leaving it</b> <span id="frontier"></span></div>
+      <div class="rule">Prim's rule: cross the <b>cheapest</b> bridge that leaves your tree (any green island), then run that island's course and touch its flag.</div>
+    </section>
+
+    <section id="map" class="panel">
+      <svg id="minimap" aria-label="Map of islands and bridges"></svg>
+      <div class="caption">green: your tree · gold: chosen · blue: leaving it · pink: you</div>
+    </section>
+
+    <section id="toast" class="panel" role="status"></section>
+
+    <div id="keys"><b>WASD</b> run · <b>Space</b> jump · <b>Shift</b> glide<br><b>Q</b> quack! · drag or <b>Z</b>/<b>C</b> turn camera<br><b>H</b> hints · <b>R</b> respawn · <b>M</b> mute</div>
+    <div id="pad-keys">🎮 <b>Left stick</b> run · <b>Right stick</b> camera<br><b>A</b> jump · <b>B</b> glide<br><b>X</b> quack! · <b>RB</b> hints · <b>Y</b> respawn · <b>Start</b> play</div>
+  </aside>
+</div>
+
+<div class="card open" id="intro">
+  <div class="panel">
+    <h2>Prim's Isles</h2>
+    <div class="sub"><span id="level-name">Demo Isles</span>: connect every island as cheaply as possible</div>
+    <p>Each <b>island</b> is a node, and each one is an obstacle course. Each <b>bridge</b> is an edge, and its sign shows its cost.
+      Your job is to build a <b>minimum spanning tree</b>: bridges that connect all islands, with no loops and the smallest total cost.</p>
+    <p><b>Prim's algorithm</b> does it like this:</p>
+    <ol>
+      <li>Start on island <b>A</b>. It is your whole tree for now.</li>
+      <li>Look at every bridge that leads from <i>any</i> island in your tree to an island outside it.</li>
+      <li>Cross the <b>cheapest</b> one, run that island's course and touch its flag. It joins your tree.</li>
+      <li>Repeat until every island is green.</li>
+    </ol>
+    <div class="legend">
+      <span style="--c:#5fd35f">your tree</span><span style="--c:#ffc93c">chosen bridge</span>
+      <span style="--c:#4aa3ff">leaves your tree (hint)</span><span style="--c:#ff5a4a">wrong choice: it collapses!</span>
+    </div>
+    <div class="controls">WASD / arrows to run · Space to jump · Shift to glide (flap and hover) · drag to look around · H to hide hints.
+      Watch out for sweepers, hammers, bumpers and moving platforms, and for molten rocks that erupt from the lava onto the bridges:
+      when a red ring fills in on the bridge, get out of it! Press Q to quack! Got a controller? Left stick runs, right stick looks, A jumps, B glides, X quacks.</div>
+    <button class="big" id="play">PLAY</button>
+    <div class="switch" id="switch"></div>
+    <div class="switch"><a href="index.html">← Back to the menu</a></div>
+  </div>
+</div>
+
+<div class="card" id="finish">
+  <div class="panel">
+    <h2>Every island connected!</h2>
+    <div class="sub">You built the minimum spanning tree with Prim's algorithm</div>
+    <div class="stat big-score">Score <b id="final-score">0</b></div>
+    <div class="stat">Tree cost: <b id="final-total">0</b> (the smallest possible)</div>
+    <div class="stat">Your bridges: <span id="final-edges"></span></div>
+    <div class="stat">Wrong bridges: <b id="final-mistakes">0</b> · Falls: <b id="final-falls">0</b> · Time: <b id="final-time">0:00</b></div>
+    <div class="stat small">Score = 1000 per island + time bonus (9000 − 15 per second) − 400 per wrong bridge − 100 per fall.</div>
+    <div id="submit-row" class="submit-row">
+      <input id="name" maxlength="16" placeholder="Your name" aria-label="Your name for the leaderboard">
+      <button id="submit">SAVE SCORE</button>
+    </div>
+    <table id="board" hidden>
+      <thead><tr><th>#</th><th>Name</th><th>Score</th><th>Time</th><th>Wrong</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>Why it works: at every step, the cheapest bridge crossing from your tree to the rest of the map is always part of
+      some minimum spanning tree. Prim's just keeps taking it, so it can never go wrong.</p>
+    <button class="big" id="again">PLAY A NEW MAP</button>
+    <div class="switch"><a id="same-map" href="#">Play this map again</a></div>
+    <div class="switch"><a href="index.html">← Back to the menu</a></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
