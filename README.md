@@ -118,32 +118,41 @@ Seven ducklings must line up shortest to tallest for the class photo, the bubble
 - **The pseudocode**, with the line that just ran lit up:
 
   ```
-  repeat
-    swapped ← false
-    for j ← 0 to n−2−pass
-      if a[j] > a[j+1]
-        swap a[j], a[j+1]
-        swapped ← true
-    pass ← pass + 1
-  until not swapped
+  PROCEDURE bubbleSort(list)
+      n = length of list
+      FOR i = 0 TO n - 1 DO
+          swapped = FALSE
+          FOR j = 0 TO n - i - 2 DO
+              IF list[j] > list[j + 1] THEN
+                  SWAP list[j] AND list[j + 1]
+                  swapped = TRUE
+              END IF
+          END FOR
+
+          IF swapped == FALSE THEN
+              BREAK // List is already sorted
+          END IF
+      END FOR
+      RETURN list
+  END PROCEDURE
   ```
 
-- **The variables** `pass`, `j` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `a[2] > a[3] → 130 > 110 → true`.
-- **The array** `a[0..6]`, with `j` and `j+1` marked and gold stars on the ducklings locked in place.
+- **The variables** `i`, `j` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `list[2] > list[3] → 130 > 110 → TRUE`.
+- **The list** `list[0..6]`, with `j` and `j+1` marked and gold stars on the ducklings locked in place.
 
 **Playing it is running it** (`BubbleWalk` in `src/sort.js`):
 
 | You | The pseudocode |
 |---|---|
-| stand on the ⇄ pad between ducklings j and j+1 | `if a[j] > a[j+1]` |
-| quack there (Q, X on a controller) | `swap a[j], a[j+1]` and `swapped ← true` |
-| walk right past duckling j+1 | the `for` moves on: `j ← j + 1` |
-| walk off the end of the pass | `pass ← pass + 1`, then `until not swapped` |
+| stand on the ⇄ pad between ducklings j and j+1 | `IF list[j] > list[j + 1]` |
+| quack there (Q, X on a controller) | `SWAP list[j] AND list[j + 1]` and `swapped = TRUE` |
+| walk right past duckling j+1 | the inner `FOR` moves on to the next `j` |
+| walk off the end of the pass | `IF swapped == FALSE THEN BREAK` |
 
-If the pass had swaps, `swapped` was true, so it's round again: walk back to j = 0. So even once the class is in order you aren't done: bubble sort needs one more pass, with no swaps, to prove it. Then the photo is taken.
+If the pass had swaps, `swapped` is `TRUE`, so the outer `FOR` goes round again: `i` goes up and you walk back to `j = 0`. So even once the class is in order you aren't done: bubble sort needs one more pass, with no swaps, to `BREAK`. Then the photo is taken. (On that last pass `i` stays where it is, just as in the code: `BREAK` comes before `i` would go up.)
 
 **Three hearts.** Nothing is refused or reset, but straying from bubble sort costs a heart, with a 💔 over your duck and a few words:
-- walking on past a pair that needed a swap (`💔 120 > 100: swap first!`)
+- walking on past a pair that needed a swap (`💔 120 > 100 is TRUE: swap first!`)
 - swapping a pair that's already in order (`💔 100 < 120: no swap needed`)
 - swapping anywhere but the pair at j (`💔 not the pair at j`)
 

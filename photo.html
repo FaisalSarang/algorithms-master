@@ -19,8 +19,9 @@
   /* The pseudocode, with the line that just ran lit up. */
   #code { padding: 10px 8px; }
   #code h3, #vars h3 { margin: 0 0 6px 6px; font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
-  #pseudo { margin: 0; font: 500 13.5px/1.75 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #3a4a5c; }
-  #pseudo div { padding: 0 8px; border-radius: 6px; white-space: pre; transition: background 0.2s; }
+  #pseudo { margin: 0; font: 500 11.5px/1.65 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #3a4a5c; }
+  #pseudo div { padding: 0 6px; border-radius: 6px; white-space: pre; transition: background 0.2s; }
+  #pseudo .c { color: #8a9aac; }
   #pseudo div.on { background: #fff1b8; color: var(--ink); font-weight: 700; box-shadow: inset 4px 0 0 var(--gold); }
   #pseudo .kw { color: #c2185b; }
   /* The variables, live. */
@@ -86,20 +87,28 @@
     <section id="code" class="panel">
       <h3>BUBBLE SORT</h3>
       <div id="pseudo">
-        <div data-line="repeat"><span class="kw">repeat</span></div>
-        <div data-line="reset">  swapped ← false</div>
-        <div data-line="for">  <span class="kw">for</span> j ← 0 <span class="kw">to</span> n−2−pass</div>
-        <div data-line="if">    <span class="kw">if</span> a[j] &gt; a[j+1]</div>
-        <div data-line="swap">      swap a[j], a[j+1]</div>
-        <div data-line="flag">      swapped ← true</div>
-        <div data-line="next">  pass ← pass + 1</div>
-        <div data-line="until"><span class="kw">until not</span> swapped</div>
+        <div><span class="kw">PROCEDURE</span> bubbleSort(list)</div>
+        <div>  n = length of list</div>
+        <div data-line="outer">  <span class="kw">FOR</span> i = 0 <span class="kw">TO</span> n - 1 <span class="kw">DO</span></div>
+        <div data-line="reset">    swapped = FALSE</div>
+        <div data-line="for">    <span class="kw">FOR</span> j = 0 <span class="kw">TO</span> n - i - 2 <span class="kw">DO</span></div>
+        <div data-line="if">      <span class="kw">IF</span> list[j] &gt; list[j + 1] <span class="kw">THEN</span></div>
+        <div data-line="swap">        <span class="kw">SWAP</span> list[j] <span class="kw">AND</span> list[j + 1]</div>
+        <div data-line="flag">        swapped = TRUE</div>
+        <div>      <span class="kw">END IF</span></div>
+        <div>    <span class="kw">END FOR</span></div>
+        <div data-line="check">    <span class="kw">IF</span> swapped == FALSE <span class="kw">THEN</span></div>
+        <div data-line="break">      <span class="kw">BREAK</span> <span class="c">// List is already sorted</span></div>
+        <div>    <span class="kw">END IF</span></div>
+        <div>  <span class="kw">END FOR</span></div>
+        <div data-line="return">  <span class="kw">RETURN</span> list</div>
+        <div><span class="kw">END PROCEDURE</span></div>
       </div>
     </section>
 
     <section id="vars" class="panel">
       <div class="vars">
-        <div class="var" id="v-pass"><small>pass</small><span>0</span></div>
+        <div class="var" id="v-pass"><small>i</small><span>0</span></div>
         <div class="var" id="v-j"><small>j</small><span>0</span></div>
         <div class="var" id="v-swapped"><small>swapped</small><span>false</span></div>
       </div>

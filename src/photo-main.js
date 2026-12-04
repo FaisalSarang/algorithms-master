@@ -95,11 +95,11 @@ function handle(events) {
   for (const [kind, a, b, why] of events) {
     if (kind === 'swap') { sfx.boing(); toast(`${a} ⇄ ${b}`, 'good'); }
     if (kind === 'wrong') { heartLost(); toast(why === 'in-order' ? `💔 ${a} &lt; ${b}: no swap needed` : '💔 not the pair at j', 'bad'); }
-    if (kind === 'missed') { heartLost(); world.wobble(run.j); toast(`💔 ${a} &gt; ${b}: swap first!`, 'bad'); }
+    if (kind === 'missed') { heartLost(); world.wobble(run.j); toast(`💔 ${a} &gt; ${b} is TRUE: swap first!`, 'bad'); }
     if (kind === 'next') sfx.click();
-    if (kind === 'pass') { sfx.good(); toast('🔁 swapped = true → back to j = 0', 'info'); }
-    if (kind === 'start') { sfx.click(); toast(`Pass ${a + 1}`, 'info'); }
-    if (kind === 'done') { sfx.joined(); toast('✅ swapped = false → sorted!', 'good'); photoWait = { t: 1.4, reason: 'sorted' }; }
+    if (kind === 'pass') { sfx.good(); toast(`🔁 swapped = TRUE → i = ${a}, back to j = 0`, 'info'); }
+    if (kind === 'start') { sfx.click(); toast(`i = ${a}`, 'info'); }
+    if (kind === 'done') { sfx.joined(); toast('✅ swapped == FALSE → BREAK', 'good'); photoWait = { t: 1.4, reason: 'sorted' }; }
     if (kind === 'hearts') photoWait = { t: 1.2, reason: 'hearts' };
   }
   if (events.length) setTimeout(updateStars, 750);  // once any swap has landed
@@ -190,7 +190,7 @@ $('switch').innerHTML = levelKey === 'full'
   : '<a href="?level=full">Harder: the Whole Class</a>';
 
 // Which pseudocode lines light up for the step that just ran.
-const LIT = { repeat: ['repeat'], reset: ['repeat', 'reset'], for: ['for'], if: ['if'], swap: ['swap', 'flag'], until: ['next', 'until'] };
+const LIT = { reset: ['outer', 'reset'], for: ['for'], if: ['if'], swap: ['swap', 'flag'], break: ['check', 'break', 'return'] };
 const codeLines = [...document.querySelectorAll('#pseudo div')];
 const shown = {};  // last values shown, so a change can flash
 function setVar(id, value) {
@@ -212,11 +212,11 @@ function updateHud() {
   for (const el of codeLines) el.classList.toggle('on', lit.includes(el.dataset.line));
   setVar('v-pass', String(run.pass));
   setVar('v-j', String(run.j));
-  setVar('v-swapped', String(run.swapped));
+  setVar('v-swapped', run.swapped ? 'TRUE' : 'FALSE');
   const j = run.j, x = run.a[j], y = run.a[j + 1];
-  $('test').innerHTML = run.done ? 'done ✓'
+  $('test').innerHTML = run.done ? 'RETURN list ✓'
     : run.back ? 'walk back to j = 0'
-      : `a[${j}] &gt; a[${j + 1}] → ${x} &gt; ${y} → ${x > y ? '<span class="t">true</span>' : '<span class="f">false</span>'}`;
+      : `list[${j}] &gt; list[${j + 1}] → ${x} &gt; ${y} → ${x > y ? '<span class="t">TRUE</span>' : '<span class="f">FALSE</span>'}`;
   const max = Math.max(...run.a), min = Math.min(...run.a), active = !run.done && !shoot;
   [...cells.children].forEach((c, i) => {
     const pair = active && (i === j || i === j + 1);
@@ -243,7 +243,7 @@ $('again').addEventListener('click', begin);
 function finish() {
   const perfect = !shoot.broken.size, out = shoot.reason === 'hearts';
   $('final-title').textContent = perfect ? 'Perfect class photo!' : out ? 'Out of hearts!' : 'Oops! Retake?';
-  $('final-sub').textContent = perfect ? `${run.pass} passes · ${run.swaps} swaps · ${run.comparisons} comparisons` : `${shoot.broken.size} out of order`;
+  $('final-sub').textContent = perfect ? `${run.pass + 1} passes · ${run.swaps} swaps · ${run.comparisons} comparisons` : `${shoot.broken.size} out of order`;
   $('final-score').textContent = currentScore(perfect).toLocaleString();
   $('final-hearts').textContent = '❤️'.repeat(run.hearts) + '🤍'.repeat(HEARTS - run.hearts);
   $('final-line').innerHTML = run.a.map((v, i) => (shoot.broken.has(i) ? `<b class="broke">${v} ✗</b>` : v)).join(' → ');

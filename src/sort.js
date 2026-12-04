@@ -156,26 +156,34 @@ export class SortRun {
   }
 }
 
-// Class Photo: bubble sort, step by step, as the player walks it. The pseudocode on screen:
+// Class Photo: bubble sort, step by step, as the player walks it. The pseudocode on screen
+// (`pass` here is its i, and `a` its list):
 //
-//   repeat
-//     swapped ← false
-//     for j ← 0 to n − 2 − pass
-//       if a[j] > a[j+1]
-//         swap a[j], a[j+1]
-//         swapped ← true
-//     pass ← pass + 1
-//   until not swapped
+//   PROCEDURE bubbleSort(list)
+//     n = length of list
+//     FOR i = 0 TO n - 1 DO                       line 'outer'
+//       swapped = FALSE                           line 'reset'
+//       FOR j = 0 TO n - i - 2 DO                 line 'for'
+//         IF list[j] > list[j + 1] THEN           line 'if'
+//           SWAP list[j] AND list[j + 1]          line 'swap'
+//           swapped = TRUE                        line 'flag'
+//         END IF
+//       END FOR
+//       IF swapped == FALSE THEN                  line 'check'
+//         BREAK // List is already sorted         line 'break'
+//       END IF
+//     END FOR
+//     RETURN list                                 line 'return'
+//   END PROCEDURE
 //
-// Standing on the pad between ducklings j and j+1 is the `if`. Quacking there is the `swap`.
-// Walking right past duckling j+1 is the `for` moving on. Walking off the end of the pass checks
-// `until not swapped`: any swaps this pass and you go round again (walk back to the start),
-// so even once the class is in order, one clean pass is needed to prove it. Then it's done.
-// Nothing is refused, but straying from bubble sort costs a heart: walking on past a pair that
-// needed a swap, or swapping a pair bubble sort wouldn't. `line` is the pseudocode line that
-// just ran, and pass, j and swapped are always bubble sort's own variables.
+// Standing on the pad between ducklings j and j+1 is the IF. Quacking there is the SWAP.
+// Walking right past duckling j+1 is the inner FOR moving on. Walking off the end of the pass
+// is the check: any swaps this pass and the outer FOR goes round again (walk back to the
+// start), so even once the class is in order, one clean pass is needed to BREAK. Nothing is
+// refused, but straying from bubble sort costs a heart: walking on past a pair that needed a
+// swap, or swapping a pair bubble sort wouldn't. `line` is the pseudocode line that just ran,
+// and pass (i), j and swapped are always bubble sort's own variables.
 export const HEARTS = 3;
-export const CODE = ['repeat', 'reset', 'for', 'if', 'swap', 'flag', 'next', 'until'];
 export class BubbleWalk {
   constructor(values, hearts = HEARTS) {
     this.a = [...values];
@@ -193,7 +201,7 @@ export class BubbleWalk {
     this.missed = null;      // the pair a heart was lost for walking past (only once each)
   }
 
-  get end() { return this.n - 1 - this.pass; }   // this pass compares pairs j = 0 .. end − 1
+  get end() { return this.n - 1 - this.pass; }   // this pass compares pairs j = 0 .. n − i − 2
   get sorted() { return this.a.every((v, i) => v === this.final[i]); }
   outOfOrder(j = this.j) { return this.a[j] > this.a[j + 1]; }
 
@@ -223,11 +231,11 @@ export class BubbleWalk {
     this.j++;
     this.line = 'for';
     if (this.j < this.end) return [['next', this.j]];
-    // The loop is over: pass ← pass + 1, then until not swapped.
-    this.pass++;
-    this.line = 'until';
-    if (!this.swapped || this.end < 1) { this.done = true; return [['done', this.pass]]; }
-    this.swapped = false;  // round the repeat again: swapped ← false
+    // The inner loop is over: IF swapped == FALSE THEN BREAK (i stays as it is).
+    if (!this.swapped) { this.done = true; this.line = 'break'; return [['done', this.pass]]; }
+    this.pass++;  // round the outer FOR again: i + 1, swapped = FALSE
+    if (this.end < 1) { this.done = true; this.line = 'break'; return [['done', this.pass]]; }  // (its inner loop would be empty)
+    this.swapped = false;
     this.j = 0;
     this.back = true;
     this.line = 'reset';

@@ -166,7 +166,7 @@ const walkBubble = (w, slip = () => {}) => {
   const w = new BubbleWalk(PHOTOS.demo.kids), b = BubbleSort.count(PHOTOS.demo.kids), kinds = walkBubble(w);
   check('[walk] walking bubble sort sorts the class and keeps every heart', w.done && w.sorted && w.hearts === HEARTS);
   check('[walk] same swaps and comparisons as bubble sort', w.swaps === b.swaps && w.comparisons === b.comparisons, `${w.swaps} swaps, ${w.comparisons} comparisons`);
-  check('[walk] it ends with one clean pass, after the class is already in order', kinds.filter((k) => k === 'pass').length === 2 && w.pass === 3 && !w.swapped);
+  check('[walk] it ends with one clean pass, after the class is already in order', kinds.filter((k) => k === 'pass').length === 2 && w.pass === 2 && !w.swapped && w.line === 'break');
 }
 {
   // In order already after the last swap: still not done until a pass with no swaps.
@@ -179,7 +179,7 @@ const walkBubble = (w, slip = () => {}) => {
   w.at(0);
   check('[walk] back at the start, the next pass begins', !w.back && w.line === 'for');
   const end = w.cross(1);
-  check('[walk] the clean pass proves it: done', end[0][0] === 'done' && w.done && w.pass === 2);
+  check('[walk] the clean pass proves it: BREAK, with i left as it is', end[0][0] === 'done' && w.done && w.pass === 1);
 }
 {
   const w = new BubbleWalk([3, 1, 2]);
