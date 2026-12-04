@@ -1,12 +1,24 @@
 # Algorithms Master
 
+**Play it online: https://faisalsarang.github.io/algorithms-master/** (any modern browser, keyboard, touch or controller).
+
 Stumble Guys–style party platformers that teach algorithms, starring a duck (with a little crown, and a quack button). The menu (`index.html`) leads to each game:
 
 - **Prim's Isles** (`prims.html`): learn **Prim's minimum spanning tree algorithm**. Islands are nodes floating over a sea of lava, and each one is an obstacle course. Bridges are weighted edges. Grow your tree by crossing the cheapest bridge that leaves it, then running that island's course to the flag on its summit. Pick the wrong bridge and it collapses under you, and the game explains why.
 - **Class Photo** (`photo.html`): learn **bubble sort**. It's photo day at Duckpond School, and seven ducklings must line up shortest to tallest. Walk along the row comparing neighbours, shove the taller one along when a pair is out of order, and see if the photo comes out perfect.
 - *Bubble Fleet* (`bubble.html`), the earlier bubble sort game with ships, is no longer on the menu. Its files are still in the folder and it still runs if you open it.
 
-## Run it
+## Deploying
+
+The site is hosted on GitHub Pages from the `main` branch of [FaisalSarang/algorithms-master](https://github.com/FaisalSarang/algorithms-master). There's no build step: push to `main` and the live site updates within a minute or two.
+
+```bash
+git add -A
+git commit -m "Describe the change"
+git push
+```
+
+## Run it locally
 
 The game uses JavaScript modules, so it needs a local server (opening `index.html` from disk won't work):
 
