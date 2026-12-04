@@ -95,11 +95,11 @@ function handle(events) {
   for (const [kind, a, b, why] of events) {
     if (kind === 'swap') { sfx.boing(); toast(`${a} ⇄ ${b}`, 'good'); }
     if (kind === 'wrong') { heartLost(); toast(why === 'in-order' ? `💔 ${a} &lt; ${b}: no swap needed` : "💔 not this step's pair", 'bad'); }
-    if (kind === 'missed') { heartLost(); world.wobble(run.j); toast(`💔 ${a} &gt; ${b} is TRUE: swap first!`, 'bad'); }
+    if (kind === 'missed') { heartLost(); world.wobble(run.j); toast(`💔 ${a} &gt; ${b}: swap first!`, 'bad'); }
     if (kind === 'next') sfx.click();
-    if (kind === 'pass') { sfx.good(); toast(`🔁 swapped = TRUE → pass ${a}, back to step 0`, 'info'); }
+    if (kind === 'pass') { sfx.good(); toast(`🔁 swapped = ${bool(true)} → pass ${a}, back to step 0`, 'info'); }
     if (kind === 'start') { sfx.click(); toast(`pass ${a}`, 'info'); }
-    if (kind === 'done') { sfx.joined(); toast('✅ swapped == FALSE → BREAK', 'good'); photoWait = { t: 1.4, reason: 'sorted' }; }
+    if (kind === 'done') { sfx.joined(); toast(`✅ swapped = ${bool(false)} → break`, 'good'); photoWait = { t: 1.4, reason: 'sorted' }; }
     if (kind === 'hearts') photoWait = { t: 1.2, reason: 'hearts' };
   }
   if (events.length) setTimeout(updateStars, 750);  // once any swap has landed
@@ -189,9 +189,22 @@ $('switch').innerHTML = levelKey === 'full'
   ? '<a href="?level=demo">Easier: the Demo</a>'
   : '<a href="?level=full">Harder: the Whole Class</a>';
 
-// Which pseudocode lines light up for the step that just ran.
+// The code, in Python, Java or C++ (the bar above it switches; the choice is remembered).
+let lang = 'py';
+try { lang = localStorage.getItem('class-photo.lang') || 'py'; } catch (e) { /* private mode */ }
+function showLang(l) {
+  lang = l;
+  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.lang === l);
+  for (const d of document.querySelectorAll('#pseudo .lang')) d.classList.toggle('shown', d.dataset.lang === l);
+  try { localStorage.setItem('class-photo.lang', l); } catch (e) { /* private mode */ }
+  shown['v-swapped'] = null;  // redraw it in this language's spelling
+}
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => { showLang(b.dataset.lang); sfx.click(); });
+const bool = (v) => (lang === 'py' ? (v ? 'True' : 'False') : String(v));
+
+// Which code lines light up for the step that just ran (a line can belong to two steps).
 const LIT = { reset: ['outer', 'reset'], for: ['for'], if: ['if'], swap: ['swap', 'flag'], break: ['check', 'break', 'return'] };
-const codeLines = [...document.querySelectorAll('#pseudo div')];
+const codeLines = [...document.querySelectorAll('#pseudo [data-line]')];
 const shown = {};  // last values shown, so a change can flash
 function setVar(id, value) {
   if (shown[id] === value) return;
@@ -209,14 +222,14 @@ function currentScore(perfect) {
 function updateHud() {
   $('hearts').textContent = '❤️'.repeat(run.hearts) + '🤍'.repeat(HEARTS - run.hearts);
   const lit = LIT[run.line] || [];
-  for (const el of codeLines) el.classList.toggle('on', lit.includes(el.dataset.line));
+  for (const el of codeLines) el.classList.toggle('on', el.dataset.line.split(' ').some((k) => lit.includes(k)));
   setVar('v-pass', String(run.pass));
   setVar('v-j', String(run.j));
-  setVar('v-swapped', run.swapped ? 'TRUE' : 'FALSE');
+  setVar('v-swapped', bool(run.swapped));
   const j = run.j, x = run.a[j], y = run.a[j + 1];
-  $('test').innerHTML = run.done ? 'RETURN list ✓'
+  $('test').innerHTML = run.done ? 'sorted ✓'
     : run.back ? 'walk back to step 0'
-      : `list[${j}] &gt; list[${j + 1}] → ${x} &gt; ${y} → ${x > y ? '<span class="t">TRUE</span>' : '<span class="f">FALSE</span>'}`;
+      : `a[${j}] &gt; a[${j + 1}] → ${x} &gt; ${y} → ${x > y ? `<span class="t">${bool(true)}</span>` : `<span class="f">${bool(false)}</span>`}`;
   const max = Math.max(...run.a), min = Math.min(...run.a), active = !run.done && !shoot;
   [...cells.children].forEach((c, i) => {
     const pair = active && (i === j || i === j + 1);
@@ -226,6 +239,8 @@ function updateHud() {
     c.querySelector('.bar').style.height = `${8 + ((run.a[i] - min) / (max - min)) * 26}px`;
   });
 }
+
+showLang(lang);
 
 // ---- Cards ----
 function begin() {

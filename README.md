@@ -115,44 +115,37 @@ The two hand-made maps the game used to have (`DEMO` and `GRAND_TOUR` in `src/gr
 Seven ducklings must line up shortest to tallest for the class photo, the bubble sort way. Text is kept to a few words; the sidebar teaches instead:
 
 - **Hearts**, big, at the top.
-- **The variables**, big, right under them, with friendly names: `pass`, `step` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `list[2] > list[3] → 130 > 110 → TRUE`.
-- **The list** `list[0..6]`, with `step` and `step+1` marked and gold stars on the ducklings locked in place.
-- **The pseudocode**, further down, with the line that just ran lit up, and a box above it tying the names together: `i = pass` and `j = step` (same values: they're the code's own variables).
+- **The variables**, big, right under them, with friendly names: `pass`, `step` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `a[2] > a[3] → 130 > 110 → True`.
+- **The list** `a[0..6]`, with `step` and `step+1` marked and gold stars on the ducklings locked in place.
+- **The code**, further down, in **Python, Java or C++** (a bar switches between them, and the choice is remembered). The line that just ran is lit up, and a box above it ties the names together: `i = pass` and `j = step` (same values: they're the code's own variables). Booleans are spelled the language's way (`True` in Python, `true` in Java and C++), in the code and in the variables. The Python version:
 
+  ```python
+  def bubble_sort(a):
+    n = len(a)
+    for i in range(n):
+      swapped = False
+      for j in range(n - i - 1):
+        if a[j] > a[j + 1]:
+          a[j], a[j + 1] = a[j + 1], a[j]
+          swapped = True
+      if not swapped:
+        break  # already sorted
+    return a
   ```
-  PROCEDURE bubbleSort(list)
-      n = length of list
-      FOR i = 0 TO n - 1 DO
-          swapped = FALSE
-          FOR j = 0 TO n - i - 2 DO
-              IF list[j] > list[j + 1] THEN
-                  SWAP list[j] AND list[j + 1]
-                  swapped = TRUE
-              END IF
-          END FOR
-
-          IF swapped == FALSE THEN
-              BREAK // List is already sorted
-          END IF
-      END FOR
-      RETURN list
-  END PROCEDURE
-  ```
-
 
 **Playing it is running it** (`BubbleWalk` in `src/sort.js`):
 
 | You | The pseudocode |
 |---|---|
-| stand on the ⇄ pad between ducklings j and j+1 | `IF list[j] > list[j + 1]` |
-| quack there (Q, X on a controller) | `SWAP list[j] AND list[j + 1]` and `swapped = TRUE` |
-| walk right past duckling j+1 | the inner `FOR` moves on to the next `j` |
-| walk off the end of the pass | `IF swapped == FALSE THEN BREAK` |
+| stand on the ⇄ pad between ducklings j and j+1 | `if a[j] > a[j + 1]` |
+| quack there (Q, X on a controller) | the swap, and `swapped = True` |
+| walk right past duckling j+1 | the inner `for` moves on to the next `j` |
+| walk off the end of the pass | `if not swapped: break` |
 
-If the pass had swaps, `swapped` is `TRUE`, so the outer `FOR` goes round again: `i` goes up and you walk back to `j = 0`. So even once the class is in order you aren't done: bubble sort needs one more pass, with no swaps, to `BREAK`. Then the photo is taken. (On that last pass `i` stays where it is, just as in the code: `BREAK` comes before `i` would go up.)
+If the pass had swaps, `swapped` is true, so the outer `for` goes round again: `i` goes up and you walk back to `j = 0`. So even once the class is in order you aren't done: bubble sort needs one more pass, with no swaps, to `break`. Then the photo is taken. (On that last pass `i` stays where it is, just as in the code: `break` comes before `i` would go up.)
 
 **Three hearts.** Nothing is refused or reset, but straying from bubble sort costs a heart, with a 💔 over your duck and a few words:
-- walking on past a pair that needed a swap (`💔 120 > 100 is TRUE: swap first!`)
+- walking on past a pair that needed a swap (`💔 120 > 100: swap first!`)
 - swapping a pair that's already in order (`💔 100 < 120: no swap needed`)
 - swapping anywhere but the pair at j (`💔 not the pair at j`)
 

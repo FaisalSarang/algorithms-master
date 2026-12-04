@@ -19,13 +19,19 @@
   /* The pseudocode, with the line that just ran lit up. */
   #code { padding: 10px 8px; }
   #code h3, #vars h3 { margin: 0 0 6px 6px; font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
-  #pseudo { margin: 0; font: 500 11.5px/1.65 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #3a4a5c; }
-  #pseudo div { padding: 0 6px; border-radius: 6px; white-space: pre; transition: background 0.2s; }
+  #pseudo { margin: 0; font: 500 11px/1.55 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #3a4a5c; overflow-x: auto; }
+  #pseudo .lang { display: none; width: max-content; min-width: 100%; }
+  #pseudo .lang.shown { display: block; }
+  /* The language bar. */
+  .tabs { display: flex; gap: 4px; margin: 0 4px 8px; padding: 3px; background: #eef3f8; border-radius: 12px; }
+  .tabs button { flex: 1; border: 0; border-radius: 9px; padding: 5px 0; background: transparent; font: 800 14px "Baloo 2", sans-serif; color: var(--muted); cursor: pointer; }
+  .tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,0.08); }
+  #pseudo .lang > div { padding: 0 4px; border-radius: 6px; white-space: pre; transition: background 0.2s; }
   #pseudo .c { color: #8a9aac; }
   .names { display: flex; gap: 8px; margin: 0 6px 8px; }
   .names span { flex: 1; text-align: center; padding: 4px; border-radius: 10px; background: #e3f0ff; font: 700 14px "JetBrains Mono", monospace; color: var(--ink); }
   .names b { color: var(--blue); }
-  #pseudo div.on { background: #fff1b8; color: var(--ink); font-weight: 700; box-shadow: inset 4px 0 0 var(--gold); }
+  #pseudo .lang > div.on { background: #fff1b8; color: var(--ink); font-weight: 700; box-shadow: inset 4px 0 0 var(--gold); }
   #pseudo .kw { color: #c2185b; }
   /* The variables, live. */
   #vars { padding: 12px; }
@@ -105,25 +111,56 @@
     <section id="toast" class="panel" role="status"></section>
 
     <section id="code" class="panel">
-      <h3>BUBBLE SORT</h3>
+      <div class="tabs" role="tablist" aria-label="Language">
+        <button data-lang="py" role="tab">Python</button><button data-lang="java" role="tab">Java</button><button data-lang="cpp" role="tab">C++</button>
+      </div>
       <div class="names"><span>i = <b>pass</b></span><span>j = <b>step</b></span></div>
       <div id="pseudo">
-        <div><span class="kw">PROCEDURE</span> bubbleSort(list)</div>
-        <div>  n = length of list</div>
-        <div data-line="outer">  <span class="kw">FOR</span> i = 0 <span class="kw">TO</span> n - 1 <span class="kw">DO</span></div>
-        <div data-line="reset">    swapped = FALSE</div>
-        <div data-line="for">    <span class="kw">FOR</span> j = 0 <span class="kw">TO</span> n - i - 2 <span class="kw">DO</span></div>
-        <div data-line="if">      <span class="kw">IF</span> list[j] &gt; list[j + 1] <span class="kw">THEN</span></div>
-        <div data-line="swap">        <span class="kw">SWAP</span> list[j] <span class="kw">AND</span> list[j + 1]</div>
-        <div data-line="flag">        swapped = TRUE</div>
-        <div>      <span class="kw">END IF</span></div>
-        <div>    <span class="kw">END FOR</span></div>
-        <div data-line="check">    <span class="kw">IF</span> swapped == FALSE <span class="kw">THEN</span></div>
-        <div data-line="break">      <span class="kw">BREAK</span> <span class="c">// List is already sorted</span></div>
-        <div>    <span class="kw">END IF</span></div>
-        <div>  <span class="kw">END FOR</span></div>
-        <div data-line="return">  <span class="kw">RETURN</span> list</div>
-        <div><span class="kw">END PROCEDURE</span></div>
+        <div class="lang" data-lang="py">
+          <div><span class="kw">def</span> bubble_sort(a):</div>
+          <div>  n = <span class="kw">len</span>(a)</div>
+          <div data-line="outer">  <span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(n):</div>
+          <div data-line="reset">    swapped = <span class="kw">False</span></div>
+          <div data-line="for">    <span class="kw">for</span> j <span class="kw">in</span> <span class="kw">range</span>(n - i - 1):</div>
+          <div data-line="if">      <span class="kw">if</span> a[j] &gt; a[j + 1]:</div>
+          <div data-line="swap">        a[j], a[j + 1] = a[j + 1], a[j]</div>
+          <div data-line="flag">        swapped = <span class="kw">True</span></div>
+          <div data-line="check">    <span class="kw">if</span> <span class="kw">not</span> swapped:</div>
+          <div data-line="break">      <span class="kw">break</span>  <span class="c"># already sorted</span></div>
+          <div data-line="return">  <span class="kw">return</span> a</div>
+        </div>
+        <div class="lang" data-lang="java">
+          <div><span class="kw">void</span> bubbleSort(<span class="kw">int</span>[] a) {</div>
+          <div>  <span class="kw">int</span> n = a.length;</div>
+          <div data-line="outer">  <span class="kw">for</span> (<span class="kw">int</span> i = 0; i &lt; n; i++) {</div>
+          <div data-line="reset">    <span class="kw">boolean</span> swapped = <span class="kw">false</span>;</div>
+          <div data-line="for">    <span class="kw">for</span> (<span class="kw">int</span> j = 0; j &lt; n-i-1; j++) {</div>
+          <div data-line="if">      <span class="kw">if</span> (a[j] &gt; a[j + 1]) {</div>
+          <div data-line="swap">        <span class="kw">int</span> t = a[j];</div>
+          <div data-line="swap">        a[j] = a[j + 1];</div>
+          <div data-line="swap">        a[j + 1] = t;</div>
+          <div data-line="flag">        swapped = <span class="kw">true</span>;</div>
+          <div>      }</div>
+          <div>    }</div>
+          <div data-line="check break">    <span class="kw">if</span> (!swapped) <span class="kw">break</span>;</div>
+          <div>  }</div>
+          <div>}</div>
+        </div>
+        <div class="lang" data-lang="cpp">
+          <div><span class="kw">void</span> bubbleSort(<span class="kw">vector</span>&lt;<span class="kw">int</span>&gt;&amp; a) {</div>
+          <div>  <span class="kw">int</span> n = a.size();</div>
+          <div data-line="outer">  <span class="kw">for</span> (<span class="kw">int</span> i = 0; i &lt; n; i++) {</div>
+          <div data-line="reset">    <span class="kw">bool</span> swapped = <span class="kw">false</span>;</div>
+          <div data-line="for">    <span class="kw">for</span> (<span class="kw">int</span> j = 0; j &lt; n-i-1; j++) {</div>
+          <div data-line="if">      <span class="kw">if</span> (a[j] &gt; a[j + 1]) {</div>
+          <div data-line="swap">        <span class="kw">swap</span>(a[j], a[j + 1]);</div>
+          <div data-line="flag">        swapped = <span class="kw">true</span>;</div>
+          <div>      }</div>
+          <div>    }</div>
+          <div data-line="check break">    <span class="kw">if</span> (!swapped) <span class="kw">break</span>;</div>
+          <div>  }</div>
+          <div>}</div>
+        </div>
       </div>
     </section>
 
