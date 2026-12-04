@@ -156,60 +156,101 @@ export class SortRun {
   }
 }
 
-// Class Photo's free play: the player swaps any neighbouring pair they like, in any order,
-// and nothing is ever refused. Bubble sort only supplies the hint: the pair it would swap
-// next, worked out from the line as it actually stands. It scans left to right from where
-// it has got to, passing in-order pairs, and stops at the first pair with the taller one on
-// the left. A pass ends at the sorted run on the right (the gold stars): those are in their
-// final places. If the player messes up part they'd done, the stars just go out and bubble
-// sort carries on.
-// Swaps still aren't refused, but any swap that isn't bubble sort's next one costs a heart.
+// Class Photo: bubble sort, step by step, as the player walks it. The pseudocode on screen:
+//
+//   repeat
+//     swapped ← false
+//     for j ← 0 to n − 2 − pass
+//       if a[j] > a[j+1]
+//         swap a[j], a[j+1]
+//         swapped ← true
+//     pass ← pass + 1
+//   until not swapped
+//
+// Standing on the pad between ducklings j and j+1 is the `if`. Quacking there is the `swap`.
+// Walking right past duckling j+1 is the `for` moving on. Walking off the end of the pass checks
+// `until not swapped`: any swaps this pass and you go round again (walk back to the start),
+// so even once the class is in order, one clean pass is needed to prove it. Then it's done.
+// Nothing is refused, but straying from bubble sort costs a heart: walking on past a pair that
+// needed a swap, or swapping a pair bubble sort wouldn't. `line` is the pseudocode line that
+// just ran, and pass, j and swapped are always bubble sort's own variables.
 export const HEARTS = 3;
-export class FreeSort {
+export const CODE = ['repeat', 'reset', 'for', 'if', 'swap', 'flag', 'next', 'until'];
+export class BubbleWalk {
   constructor(values, hearts = HEARTS) {
-    this.hearts = hearts;
     this.a = [...values];
     this.n = values.length;
     this.final = [...values].sort((x, y) => x - y);
-    this.swaps = 0;
+    this.hearts = hearts;
     this.pass = 0;
     this.j = 0;
-    this.minSwaps = inversions(values);  // what bubble sort needs: the fewest possible
-    this.settle();
+    this.swapped = false;
+    this.swaps = 0;
+    this.comparisons = 0;
+    this.back = false;       // walking back to the start for the next pass
+    this.done = false;
+    this.line = 'reset';     // the pseudocode line that just ran
+    this.missed = null;      // the pair a heart was lost for walking past (only once each)
   }
 
+  get end() { return this.n - 1 - this.pass; }   // this pass compares pairs j = 0 .. end − 1
   get sorted() { return this.a.every((v, i) => v === this.final[i]); }
+  outOfOrder(j = this.j) { return this.a[j] > this.a[j + 1]; }
 
-  // Where the gold stars start: the right-hand run already in its final places.
-  get starsFrom() {
-    let k = this.n;
-    while (k > 0 && this.a[k - 1] === this.final[k - 1]) k--;
-    return k;
-  }
-
-  // The pair (left slot) bubble sort would swap next, or null when the line is sorted.
-  hint() { return this.sorted ? null : this.j; }
-
-  // Moves the scan on past pairs already in order, starting new passes as needed.
-  settle() {
-    if (this.sorted) return;
-    for (let guard = 0; guard < this.n * this.n + 2; ++guard) {
-      const end = this.starsFrom - 1;  // the last pair this pass looks at is (end - 1, end)
-      if (this.j >= end) { this.pass++; this.j = 0; continue; }
-      if (this.a[this.j] > this.a[this.j + 1]) return;
-      this.j++;
+  // Standing on pad k (between ducklings k and k+1).
+  at(k) {
+    if (this.done) return [];
+    if (this.back) {  // back at the start: the next pass begins
+      if (k !== 0) return [];
+      this.back = false;
+      this.line = 'for';
+      return [['start', this.pass]];
     }
+    if (k === this.j) this.line = 'if';
+    return [];
   }
 
-  // The player swapped the ducklings in slots k and k + 1. Says what that was.
-  swap(k) {
-    const [x, y] = [this.a[k], this.a[k + 1]], hinted = k === this.hint();
+  // Walked right past duckling i: from pair j, past duckling j+1, is the loop moving on.
+  cross(i) {
+    if (this.done || this.back || i !== this.j + 1) return [];
+    if (this.outOfOrder()) {  // walked on past a pair that needed a swap
+      const key = `${this.pass}:${this.j}`;
+      if (this.missed === key) return [];
+      this.missed = key;
+      return [['missed', this.a[this.j], this.a[this.j + 1]], ...this.lose()];
+    }
+    this.comparisons++;
+    this.j++;
+    this.line = 'for';
+    if (this.j < this.end) return [['next', this.j]];
+    // The loop is over: pass ← pass + 1, then until not swapped.
+    this.pass++;
+    this.line = 'until';
+    if (!this.swapped || this.end < 1) { this.done = true; return [['done', this.pass]]; }
+    this.swapped = false;  // round the repeat again: swapped ← false
+    this.j = 0;
+    this.back = true;
+    this.line = 'reset';
+    return [['pass', this.pass]];
+  }
+
+  // Quacked on pad k: the ducklings either side swap. Bubble sort's own swap is free.
+  quack(k) {
+    if (this.done) return [];
+    const [x, y] = [this.a[k], this.a[k + 1]], right = !this.back && k === this.j && x > y;
     [this.a[k], this.a[k + 1]] = [y, x];
     this.swaps++;
-    if (hinted) this.j++;  // bubble sort's own step: carry on with the taller one
-    else this.hearts = Math.max(0, this.hearts - 1);  // not how bubble sort goes: lose a heart
-    this.settle();
-    return { x, y, hinted, fixed: x > y, sorted: this.sorted, heartLost: !hinted, hearts: this.hearts };
+    if (right) {
+      this.swapped = true;
+      this.line = 'swap';
+      return [['swap', x, y]];
+    }
+    return [['wrong', x, y, !this.back && k === this.j ? 'in-order' : 'not-pair'], ...this.lose()];
+  }
+
+  lose() {
+    this.hearts = Math.max(0, this.hearts - 1);
+    return this.hearts ? [] : [['hearts']];
   }
 }
 

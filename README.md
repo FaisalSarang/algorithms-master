@@ -112,31 +112,46 @@ The two hand-made maps the game used to have (`DEMO` and `GRAND_TOUR` in `src/gr
 
 ## Class Photo
 
-Seven ducklings stand in a row in front of a height chart, each with its height on a sign. The photographer wants them from shortest on the left to tallest on the right, as seen from the camera.
+Seven ducklings must line up shortest to tallest for the class photo, the bubble sort way. Text is kept to a few words; the sidebar teaches instead:
 
-**Quack to swap.** Between each pair of neighbours there's a ⇄ pad. Stand on one and quack (Q, X on a controller), and those two ducklings swap: the left one hops over the right one. Nothing is refused, nothing is undone, and the game never moves you.
+- **Hearts**, big, at the top.
+- **The pseudocode**, with the line that just ran lit up:
 
-**Three hearts.** Do it the bubble sort way: any swap that isn't bubble sort's next one (the spotlit pair) still happens, but costs a heart. A 💔 floats up over your duck, the hearts in the sidebar shake, and a short message says it wasn't bubble sort's swap (without saying which one was: that's the spotlight's job). Lose all three and the photographer takes the photo there and then, ready or not.
+  ```
+  repeat
+    swapped ← false
+    for j ← 0 to n−2−pass
+      if a[j] > a[j+1]
+        swap a[j], a[j+1]
+        swapped ← true
+    pass ← pass + 1
+  until not swapped
+  ```
 
-**The only hint is the spotlight.** It shows the pair bubble sort would swap next. It's worked out from the line as it stands, so it stays right whatever you've done (`FreeSort` in `src/sort.js`):
-- it scans left to right from where bubble sort has got to, passing pairs already in order, and stops at the first pair where the left duckling is taller
-- a pass ends at the gold stars: the run of ducklings at the right end already in their final places
-- a new pass starts from the left
-- if you mess up part that was done, those stars go out and bubble sort carries on
-- H hides the spotlight, for a harder game
+- **The variables** `pass`, `j` and `swapped`, live (each flashes when it changes), and the comparison being made, worked out: `a[2] > a[3] → 130 > 110 → true`.
+- **The array** `a[0..6]`, with `j` and `j+1` marked and gold stars on the ducklings locked in place.
 
-Following the spotlight is exactly bubble sort, and sorts the class in the fewest possible swaps: each swap of an out-of-order pair fixes exactly one pair that's the wrong way round.
+**Playing it is running it** (`BubbleWalk` in `src/sort.js`):
 
-**The photo** is taken as soon as the class is in order, or whenever you call it (B, Select, or the pink button):
-- you hop out of the picture and the view switches to the photographer's camera
-- after "3… 2… 1… Say QUACK!" comes the flash
-- in-order ducklings beam; any duckling shorter than the one on its left goes red in the face with a ✗ over it, and throws a (silent) tantrum
-- a ruined photo gets a soft "aww"
-- the shot appears as a polaroid on the finish card
+| You | The pseudocode |
+|---|---|
+| stand on the ⇄ pad between ducklings j and j+1 | `if a[j] > a[j+1]` |
+| quack there (Q, X on a controller) | `swap a[j], a[j+1]` and `swapped ← true` |
+| walk right past duckling j+1 | the `for` moves on: `j ← j + 1` |
+| walk off the end of the pass | `pass ← pass + 1`, then `until not swapped` |
+
+If the pass had swaps, `swapped` was true, so it's round again: walk back to j = 0. So even once the class is in order you aren't done: bubble sort needs one more pass, with no swaps, to prove it. Then the photo is taken.
+
+**Three hearts.** Nothing is refused or reset, but straying from bubble sort costs a heart, with a 💔 over your duck and a few words:
+- walking on past a pair that needed a swap (`💔 120 > 100: swap first!`)
+- swapping a pair that's already in order (`💔 100 < 120: no swap needed`)
+- swapping anywhere but the pair at j (`💔 not the pair at j`)
+
+Out of hearts and the photo is taken there and then. In the photo, any duckling shorter than the one on its left goes red with a ✗ and throws a silent tantrum; a ruined photo gets a soft "aww".
 
 Levels:
-- **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. Sorting it takes 5 swaps.
-- **Whole Class** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. Sorting it takes 13 swaps.
+- **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. 3 passes (the last one checks), 5 swaps, 15 comparisons.
+- **Whole Class** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. 5 passes, 13 swaps, 20 comparisons.
 
 Score: a perfect photo is worth 2000, plus the time bonus (9000 − 15 per second), plus 1000 for each heart left. A ruined photo scores 100 for each duckling already in its final place.
 
@@ -182,4 +197,4 @@ npm test
 
 `tools/test-graph.js` draws 300 random maps of each size and checks every rule above on each (including that Prim's answer is the true minimum, by brute force), checks the fixed test maps, that every rule classifies bridges correctly, plays a full run with mistakes through the rules, and checks that molten rocks land on the deck, follow the clock and only hit as they land.
 
-`tools/test-sort.js` checks bubble sort itself (swaps equal inversions, the early exit), where a line breaks, that following Class Photo's spotlight is exactly bubble sort in the fewest swaps and keeps every heart, that any other swap costs one, that random swaps never break the hint, and plays Bubble Fleet runs through the rules.
+`tools/test-sort.js` checks bubble sort itself (swaps equal inversions, the early exit), where a line breaks, that walking Class Photo's bubble sort gives the same swaps and comparisons as bubble sort and ends with a clean checking pass, that each kind of misstep costs exactly one heart, and plays Bubble Fleet runs through the rules.

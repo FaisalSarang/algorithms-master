@@ -271,11 +271,11 @@ export class PhotoWorld {
     }
   }
 
-  // Gold stars on the ducklings from slot `from` rightwards: the ones already in their final
-  // places. A star that appears comes with confetti; one that's lost just goes out.
-  setStars(from) {
+  // Gold stars on the ducklings in `slots` (a Set): the ones locked in their final places.
+  // A star that appears comes with confetti; one that's lost just goes out.
+  setStars(slots) {
     for (const k of this.kids) {
-      const on = k.slot >= from;
+      const on = slots.has(k.slot);
       if (on && !k.locked) this.burst(new THREE.Vector3(this.spotX(k.slot), heightOf(k.cm) + 1, 0), 20);
       k.locked = on;
       k.star.visible = on && this.cheer === 0;

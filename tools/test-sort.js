@@ -1,5 +1,5 @@
 // Checks Bubble Fleet's rules. Usage: node tools/test-sort.js
-import { FLEETS, PHOTOS, BubbleSort, SortRun, FreeSort, HEARTS, inversions, breaks } from '../src/sort.js';
+import { FLEETS, PHOTOS, BubbleSort, SortRun, BubbleWalk, HEARTS, inversions, breaks } from '../src/sort.js';
 
 let failures = 0;
 const check = (name, ok, extra = '') => {
@@ -149,51 +149,55 @@ for (const [key, photo] of Object.entries(PHOTOS)) {
   check('[photo] the class ends up in order', kinds.includes('done') && s.a.join() === '100,110,120,130,140,150,160');
 }
 
-// Class Photo free play: any swap is allowed; the hint is bubble sort's next swap.
-{
-  const f = new FreeSort(PHOTOS.demo.kids), b = new BubbleSort(PHOTOS.demo.kids), bubbleSwaps = [];
-  while (!b.done) { if (b.outOfOrder()) bubbleSwaps.push(b.j); b.step(b.right()); }
-  const followed = [];
-  while (f.hint() !== null) { followed.push(f.hint()); f.swap(f.hint()); }
-  check('[free] following the spotlight is exactly bubble sort', followed.join() === bubbleSwaps.join(), followed.join());
-  check('[free] ...and sorts the class in the fewest swaps', f.sorted && f.swaps === inversions(PHOTOS.demo.kids) && f.swaps === f.minSwaps, `${f.swaps} swaps`);
-  check('[free] all gold stars once sorted', f.starsFrom === 0 && f.hint() === null);
-}
-{
-  // Random swaps: nothing is refused, the hint always points at a real out-of-order pair, and
-  // following it from any muddle still finishes.
-  let ok = true, seed = 7;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let game = 0; game < 200; ++game) {
-    const f = new FreeSort(PHOTOS.full.kids);
-    for (let i = 0; i < 25; ++i) {
-      f.swap(Math.floor(rand() * (f.n - 1)));
-      const h = f.hint();
-      if (h !== null && !(f.a[h] > f.a[h + 1] && h + 1 < f.starsFrom)) ok = false;
-      if (h === null && !f.sorted) ok = false;
-    }
-    let steps = 0;
-    while (f.hint() !== null && steps++ < 100) f.swap(f.hint());
-    if (!f.sorted) ok = false;
+// Class Photo: bubble sort walked step by step. at(k) = stand on pad k (the if), quack(k) = swap,
+// cross(i) = walk right past duckling i (the for moving on).
+const walkBubble = (w, slip = () => {}) => {
+  const kinds = [];
+  for (let guard = 0; !w.done && w.hearts && guard < 500; ++guard) {
+    if (w.back) { kinds.push(...w.at(0).map((e) => e[0])); continue; }
+    w.at(w.j);
+    slip(w);
+    if (w.outOfOrder()) kinds.push(...w.quack(w.j).map((e) => e[0]));
+    kinds.push(...w.cross(w.j + 1).map((e) => e[0]));
   }
-  check('[free] random swaps never break the hint, and it always finishes', ok);
-  const f = new FreeSort([1, 2, 3, 5, 4]);
-  check('[free] stars cover the sorted run on the right only', f.starsFrom === 5 && (f.swap(3), f.starsFrom === 0));
-  const g = new FreeSort([2, 1, 3]);
-  const r = g.swap(1);
-  check('[free] swapping an in-order pair is allowed, just reported', !r.fixed && !r.hinted && g.a.join() === '2,3,1' && g.hint() === 1);
-}
-
-// Hearts: bubble sort's own swaps are free; any other swap costs one.
+  return kinds;
+};
 {
-  const f = new FreeSort(PHOTOS.demo.kids);
-  while (f.hint() !== null) f.swap(f.hint());
-  check('[hearts] following bubble sort keeps every heart', f.hearts === HEARTS && f.sorted);
-  const g = new FreeSort(PHOTOS.demo.kids), off = g.hint() === 0 ? 2 : 0;
-  const r = g.swap(off);
-  check("[hearts] a swap that is not bubble sort's next costs a heart (and still happens)", r.heartLost && g.hearts === HEARTS - 1 && g.swaps === 1);
-  g.swap(off); g.swap(off === 2 ? 3 : 2); g.swap(off);
-  check('[hearts] hearts never go below zero', g.hearts === 0);
+  const w = new BubbleWalk(PHOTOS.demo.kids), b = BubbleSort.count(PHOTOS.demo.kids), kinds = walkBubble(w);
+  check('[walk] walking bubble sort sorts the class and keeps every heart', w.done && w.sorted && w.hearts === HEARTS);
+  check('[walk] same swaps and comparisons as bubble sort', w.swaps === b.swaps && w.comparisons === b.comparisons, `${w.swaps} swaps, ${w.comparisons} comparisons`);
+  check('[walk] it ends with one clean pass, after the class is already in order', kinds.filter((k) => k === 'pass').length === 2 && w.pass === 3 && !w.swapped);
+}
+{
+  // In order already after the last swap: still not done until a pass with no swaps.
+  const w = new BubbleWalk([2, 1, 3]);
+  w.at(0); w.quack(0);
+  check('[walk] in order is not yet done', w.sorted && !w.done);
+  w.cross(1); w.at(1); const ev = w.cross(2);
+  check('[walk] a pass with swaps goes round again', ev[0][0] === 'pass' && w.back && w.j === 0 && !w.swapped && w.line === 'reset');
+  check('[walk] pads count for nothing until you are back at the start', w.at(1).length === 0 && w.back);
+  w.at(0);
+  check('[walk] back at the start, the next pass begins', !w.back && w.line === 'for');
+  const end = w.cross(1);
+  check('[walk] the clean pass proves it: done', end[0][0] === 'done' && w.done && w.pass === 2);
+}
+{
+  const w = new BubbleWalk([3, 1, 2]);
+  w.at(0);
+  const missed = w.cross(1);
+  check('[walk] walking on past an out-of-order pair costs a heart and the loop does not move on', missed[0][0] === 'missed' && w.hearts === HEARTS - 1 && w.j === 0);
+  check('[walk] ...only once for the same pair', w.cross(1).length === 0 && w.hearts === HEARTS - 1);
+  const wrong = w.quack(1);
+  check('[walk] swapping a pair that is not the one being compared costs a heart (and still happens)', wrong[0][0] === 'wrong' && wrong[0][3] === 'not-pair' && w.a.join() === '3,2,1' && w.hearts === HEARTS - 2);
+  w.quack(0);  // bubble sort's own swap: free
+  const inOrder = w.quack(0);
+  check('[walk] swapping an in-order pair costs a heart', inOrder[0][3] === 'in-order' && w.hearts === 0 && inOrder.some((e) => e[0] === 'hearts'));
+  check('[walk] hearts never go below zero', (w.quack(1), w.hearts === 0));
+}
+{
+  const w = new BubbleWalk(PHOTOS.full.kids), b = BubbleSort.count(PHOTOS.full.kids);
+  walkBubble(w);
+  check('[walk] the whole class too', w.done && w.sorted && w.comparisons === b.comparisons && w.swaps === b.swaps);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll passed');
