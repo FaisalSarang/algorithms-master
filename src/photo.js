@@ -407,7 +407,7 @@ export class PhotoWorld {
       if (this.cheer === 0 && !k.wobble && !k.anim) k.duck.setMood(Math.sin(t * 1.3 + k.phase * 3) > 0.985 ? 'blink' : 'happy');
     }
     // The pad you're on lights up blue; the one under the spotlit pair glows a soft yellow.
-    const on = you ? this.padUnder(you.x, you.z) : null;
+    const on = you && !this.quiet ? this.padUnder(you.x, you.z) : null;  // (quiet: Hard, no glow at all)
     for (const [k, s] of this.spots.entries()) {
       const lit = this.pair === k, mine = on === k;
       s.mat.color.set(mine ? 0xcfe6ff : lit ? 0xfff3b0 : 0xffffff);

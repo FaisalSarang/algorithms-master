@@ -13,7 +13,7 @@ export const FLEETS = {
 // needs two passes of swaps and one clean pass (15 comparisons, 5 swaps).
 export const PHOTOS = {
   demo: { name: 'Class Photo: Demo', kids: [120, 100, 130, 110, 150, 160, 140] },
-  full: { name: 'Class Photo: Whole Class', kids: [150, 110, 160, 130, 100, 140, 120] },
+  full: { name: 'Class Photo: Hard', kids: [150, 110, 160, 130, 100, 140, 120] },
 };
 
 // Where a battle line breaks: every place a ship has fewer guns than the one behind it.

@@ -13,9 +13,12 @@ import { toast, showLeaderboard } from './ui.js';
 import { sfx, unlock } from './sound.js';
 import { photoScore, leaderboard } from './scores.js';
 
-// ?level=full plays the whole class; the demo is the default.
+// ?level=full is Hard: a different class and no help at all (nothing is highlighted, no
+// spotlight, no worked comparison, no stars, and mistakes aren't explained). The Demo helps.
 const levelKey = new URLSearchParams(location.search).get('level') === 'full' ? 'full' : 'demo';
 const photo = PHOTOS[levelKey];
+const hard = levelKey === 'full';
+if (hard) document.body.classList.add('hard');
 const $ = (id) => document.getElementById(id);
 
 // ---- Scene ----
@@ -47,11 +50,12 @@ new ResizeObserver(resize).observe(view);
 resize();
 
 const world = new PhotoWorld(scene, photo);
+world.quiet = hard;
 const bean = new Bean(scene);
 const follow = new FollowCamera(camera);
 
 // ---- Game state ----
-let run, elapsed, playing = false, hints = true;
+let run, elapsed, playing = false, hints = !hard;
 let shoot = null;          // the photo: { t, reason, broken, shot }
 let photoWait = null;      // { t, reason }: done, or out of hearts; the photo follows
 let lastX = 0, lastPad = null;
@@ -78,6 +82,7 @@ function toPad(k) {
 // really are in their final places.
 function updateStars() {
   const locked = new Set();
+  if (hard && !run.done) return world.setStars(locked);  // no clues in Hard
   for (let i = run.n - run.pass; i < run.n; ++i) if (run.a[i] === run.final[i]) locked.add(i);
   if (run.done) for (let i = 0; i < run.n; ++i) locked.add(i);
   world.setStars(locked);
@@ -94,8 +99,8 @@ function heartLost() {
 function handle(events) {
   for (const [kind, a, b, why] of events) {
     if (kind === 'swap') { sfx.boing(); toast(`${a} ⇄ ${b}`, 'good'); }
-    if (kind === 'wrong') { heartLost(); toast(why === 'in-order' ? `💔 ${a} &lt; ${b}: no swap needed` : "💔 not this step's pair", 'bad'); }
-    if (kind === 'missed') { heartLost(); world.wobble(run.j); toast(`💔 ${a} &gt; ${b}: swap first!`, 'bad'); }
+    if (kind === 'wrong') { heartLost(); toast(hard ? '💔' : why === 'in-order' ? `💔 ${a} &lt; ${b}: no swap needed` : "💔 not this step's pair", 'bad'); }
+    if (kind === 'missed') { heartLost(); if (!hard) world.wobble(run.j); toast(hard ? '💔' : `💔 ${a} &gt; ${b}: swap first!`, 'bad'); }
     if (kind === 'next') sfx.click();
     if (kind === 'pass') { sfx.good(); toast(`🔁 swapped = ${bool(true)} → pass ${a}, back to step 0`, 'info'); }
     if (kind === 'start') { sfx.click(); toast(`pass ${a}`, 'info'); }
@@ -174,7 +179,7 @@ function photoCamera() {
 
 // ---- Input ----
 const controls = new Controls(follow, renderer.domElement, {
-  hint() { hints = !hints; },
+  hint() { if (!hard) hints = !hints; },
   quack() { bean.quack(); sfx.quack(); onQuack(); },
   respawn() { if (playing) { toPad(run.back ? 0 : Math.min(run.j, run.n - 2)); sfx.respawn(); } },
 });
@@ -185,9 +190,9 @@ cells.style.gridTemplateColumns = `repeat(${photo.kids.length}, 1fr)`;
 cells.innerHTML = photo.kids.map((_, i) => `<div class="cell"><span class="tag"></span><span class="bar"></span><span class="v"></span><span class="i">${i}</span></div>`).join('');
 const name = photo.name.split(': ')[1];
 $('level-name').textContent = name;
-$('switch').innerHTML = levelKey === 'full'
-  ? '<a href="?level=demo">Easier: the Demo</a>'
-  : '<a href="?level=full">Harder: the Whole Class</a>';
+$('switch').innerHTML = hard
+  ? '<a href="?level=demo">Easier: the Demo, with hints</a>'
+  : '<a href="?level=full">Hard: a new class, no hints 🙈</a>';
 
 // The code, in Python, Java or C++ (the bar above it switches; the choice is remembered).
 let lang = 'py';
@@ -211,6 +216,7 @@ function setVar(id, value) {
   shown[id] = value;
   const el = $(id);
   el.querySelector('span').textContent = value;
+  if (hard) return;  // (no flashing in Hard)
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
@@ -221,16 +227,16 @@ function currentScore(perfect) {
 
 function updateHud() {
   $('hearts').textContent = '❤️'.repeat(run.hearts) + '🤍'.repeat(HEARTS - run.hearts);
-  const lit = LIT[run.line] || [];
+  const lit = hard ? [] : LIT[run.line] || [];
   for (const el of codeLines) el.classList.toggle('on', el.dataset.line.split(' ').some((k) => lit.includes(k)));
   setVar('v-pass', String(run.pass));
   setVar('v-j', String(run.j));
   setVar('v-swapped', bool(run.swapped));
   const j = run.j, x = run.a[j], y = run.a[j + 1];
-  $('test').innerHTML = run.done ? 'sorted ✓'
+  if (!hard) $('test').innerHTML = run.done ? 'sorted ✓'
     : run.back ? 'walk back to step 0'
       : `a[${j}] &gt; a[${j + 1}] → ${x} &gt; ${y} → ${x > y ? `<span class="t">${bool(true)}</span>` : `<span class="f">${bool(false)}</span>`}`;
-  const max = Math.max(...run.a), min = Math.min(...run.a), active = !run.done && !shoot;
+  const max = Math.max(...run.a), min = Math.min(...run.a), active = !run.done && !shoot && !hard;
   [...cells.children].forEach((c, i) => {
     const pair = active && (i === j || i === j + 1);
     c.className = `cell${pair ? ' pair' : ''}${world.kidAt(i)?.locked ? ' locked' : ''}`;
@@ -250,7 +256,7 @@ function begin() {
   $('finish').classList.remove('open');
   reset();
   playing = true;
-  toast('🦆 between two ducks · <b>Q</b> = swap · walk on = next step', 'info');
+  toast(hard ? '🙈 Hard: no hints. Good luck!' : '🦆 between two ducks · <b>Q</b> = swap · walk on = next step', 'info');
 }
 $('play').addEventListener('click', begin);
 $('again').addEventListener('click', begin);

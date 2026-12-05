@@ -152,8 +152,8 @@ If the pass had swaps, `swapped` is true, so the outer `for` goes round again: `
 Out of hearts and the photo is taken there and then. In the photo, any duckling shorter than the one on its left goes red with a ✗ and throws a silent tantrum; a ruined photo gets a soft "aww".
 
 Levels:
-- **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. 3 passes (the last one checks), 5 swaps, 15 comparisons.
-- **Whole Class** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. 5 passes, 13 swaps, 20 comparisons.
+- **Demo** (the default): 120, 100, 130, 110, 150, 160, 140 cm. 3 passes (the last one checks), 5 swaps, 15 comparisons. Every hint is on.
+- **Hard** (`photo.html?level=full`): 150, 110, 160, 130, 100, 140, 120 cm. 5 passes, 13 swaps, 20 comparisons. **No help at all**: no spotlight or sign, no glowing pads, no lit code lines, no worked comparison, no `step` tags, no gold stars, and mistakes just say 💔 without explaining. You get the hearts, the code to read and the plain `pass` / `step` / `swapped` values.
 
 Score: a perfect photo is worth 2000, plus the time bonus (9000 − 15 per second), plus 1000 for each heart left. A ruined photo scores 100 for each duckling already in its final place.
 

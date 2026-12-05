@@ -54,6 +54,8 @@
   .cell.locked .bar { background: var(--gold); }
   .cell .i { display: block; font: 700 10px "JetBrains Mono", monospace; color: var(--muted); }
   .cell .tag { position: absolute; left: -4px; right: -4px; top: -15px; font: 700 9px "JetBrains Mono", monospace; color: #b8860b; }
+  /* Hard: no worked comparison, no step tags (the rest is switched off in the code). */
+  body.hard #test, body.hard .cell .tag, body.hard #btn-hint, body.hard .hint-key { display: none; }
   #toast { min-height: 0; font-size: 16px; font-weight: 700; text-align: center; padding: 8px 12px; }
   .broke { color: var(--red); }
   /* The camera flash. */
@@ -164,8 +166,8 @@
       </div>
     </section>
 
-    <div id="keys"><b>WASD</b> move · <b>Space</b> jump · <b>Shift</b> glide<br><b>Q</b> quack = swap · <b>R</b> back to step · <b>H</b> spotlight</div>
-    <div id="pad-keys">🎮 <b>stick</b> move · <b>A</b> jump · <b>B</b> glide<br><b>X</b> quack = swap · <b>Y</b> back to step · <b>RB</b> spotlight</div>
+    <div id="keys"><b>WASD</b> move · <b>Space</b> jump · <b>Shift</b> glide<br><b>Q</b> quack = swap · <b>R</b> back to step<span class="hint-key"> · <b>H</b> spotlight</span></div>
+    <div id="pad-keys">🎮 <b>stick</b> move · <b>A</b> jump · <b>B</b> glide<br><b>X</b> quack = swap · <b>Y</b> back to step<span class="hint-key"> · <b>RB</b> spotlight</span></div>
   </aside>
 </div>
 
